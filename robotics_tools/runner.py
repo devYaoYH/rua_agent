@@ -30,6 +30,10 @@ def native_command(harness, prompt):
             'mcp_servers.rua_robotics.args=["mcp"]',
             "-c",
             f"mcp_servers.rua_robotics.env.RUA_TRACE_SESSION={json.dumps(tracing.SESSION)}",
+            "-c",
+            f"mcp_servers.adb_camera.command={json.dumps(str(ROOT / 'bin/adb-capture'))}",
+            "-c",
+            'mcp_servers.adb_camera.args=["mcp"]',
             prompt,
         ]
     return [

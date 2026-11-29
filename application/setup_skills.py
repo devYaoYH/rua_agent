@@ -22,6 +22,7 @@ def main():
         raise SystemExit("Initialize the robotics plugin submodule first")
     link(PLUGIN, ROOT / ".agents/plugins/robotics")
     paths = [
+        *ROOT.joinpath("integrations/skills").glob("*/SKILL.md"),
         *PLUGIN.joinpath("skills").glob("*/SKILL.md"),
         *(Path(mujoco.__file__).parent / "doc/skills").glob("*/SKILL.md"),
     ]

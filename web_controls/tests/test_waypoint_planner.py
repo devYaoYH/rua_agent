@@ -6,7 +6,7 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
 from web_controls.gemini_bridge import GateError
-from web_controls.panel import Controller, PanelError
+from web_controls.service import Controller, PanelError
 from .test_gemini_bridge import arm
 from web_controls.waypoint_planner import capture, preview, validate_waypoints
 

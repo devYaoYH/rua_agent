@@ -9,7 +9,8 @@ from unittest.mock import AsyncMock
 
 from hebbian_rua.client.contract.station_api import ArmState
 
-from web_controls.panel import Controller, PanelError, number
+from web_controls.service import Controller, PanelError, number
+from web_controls.panel import Handler
 
 
 def feedback(age=0, **changes):
@@ -80,6 +81,19 @@ class AdmissionTests(unittest.IsolatedAsyncioTestCase):
             with self.subTest(value=value), self.assertRaises(PanelError):
                 number({"delta": value}, "delta", -5, 5)
         self.assertEqual(number({"delta": 1}, "delta", -5, 5), 1)
+
+
+class NetworkBoundaryTests(unittest.TestCase):
+    def test_only_the_connection_destination_is_an_allowed_host(self):
+        for destination in ("127.0.0.1", "192.168.1.42"):
+            handler = Handler.__new__(Handler)
+            handler.server = SimpleNamespace(server_port=8788)
+            handler.connection = SimpleNamespace(getsockname=lambda: (destination, 8788))
+            handler.headers = {"Host": f"{destination}:8788"}
+            self.assertTrue(handler.allowed())
+            for host in ("attacker.example:8788", f"{destination}:80", "127.0.0.1:8788@attacker.example"):
+                handler.headers = {"Host": host}
+                self.assertFalse(handler.allowed())
 
 
 if __name__ == "__main__":

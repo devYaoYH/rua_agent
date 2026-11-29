@@ -4,6 +4,24 @@ Camera-guided planning and MuJoCo rehearsal for an SO-101 arm with a soft grippe
 
 The current controller supports free-space tool-position goals with a fixed jaw opening and static oriented boxes and open trays. Grasping, pushing, payloads, moving obstacles and orientation-constrained goals require additional task models.
 
+## Live wrist controls
+
+With the physical station running on the robot host, start the console there:
+
+```sh
+.venv/bin/python -m web_controls --wrist-control hardware --port 8788
+```
+
+Open `http://127.0.0.1:8788/`. The page shows the calibrated wrist feed and measured tool coordinates. Choose **Enable & take control**. Hold an arrow to move the tool in the wrist image plane and release to stop. **+Z / −Z** uses the arm base's vertical axis. **CW / CCW** rolls the wrist continuously as viewed looking through the camera. **Stop motion** or Escape sends a RUA stop-and-hold request. Browser renewals keep one native RUA stream active. Release, focus loss, expired renewals or stale camera feedback trigger a stop. Local IK, joint limits and station identity are checked. The operator monitors the workspace during manual jogging. The reviewed trajectory drift monitor applies to planned submissions.
+
+For remote operation, forward the console over SSH from the operator's computer and open the same loopback URL there. Substitute the SSH login for the computer attached to the arm.
+
+```sh
+ssh -N -L 8788:127.0.0.1:8788 user@robot-host
+```
+
+For a simulated console, use `--station http://127.0.0.1:8892 --wrist-control simulation --port 8789` with the existing RUA MuJoCo station and plant.
+
 ## Agent workflow
 
 ```mermaid
@@ -158,4 +176,4 @@ Use the shared MCP or JSON tools with Codex, Claude Code, Antigravity or Pi. The
 
 ## Chat demonstration
 
-Run `make agent-demo` and open http://127.0.0.1:8787 for the hosted Antigravity chat application. It uses the existing scoop and tray meshes, synchronized scene/wrist playback, a staged simulated pickup, trajectory review and monitored mock execution with drift recovery. See [the demo guide](demo/README.md) for the grasp-model assumptions and recorded session artifacts.
+The operator console on port 8788 is the single web application. Its thin frontend proxies to an independent control service that owns robot connections, leases and the hosted Antigravity session. `make agent-demo` starts the same console against simulation. See [the console guide](web_controls/README.md).

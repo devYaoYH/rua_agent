@@ -1,6 +1,13 @@
 const $ = (id) => document.getElementById(id);
 const token = document.querySelector('meta[name="panel-token"]').content;
-const session = crypto.randomUUID();
+function newClientId() {
+  // randomUUID is unavailable on plain HTTP; getRandomValues also works on LAN.
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6] & 15) | 64; bytes[8] = (bytes[8] & 63) | 128;
+  const hex = Array.from(bytes, value => value.toString(16).padStart(2, '0')).join('');
+  return `${hex.slice(0,8)}-${hex.slice(8,12)}-${hex.slice(12,16)}-${hex.slice(16,20)}-${hex.slice(20)}`;
+}
+const session = newClientId();
 const headers = { 'Content-Type': 'application/json', 'X-Panel-Token': token, 'X-Session': session };
 const names = ['Base rotation', 'Shoulder', 'Elbow', 'Wrist pitch', 'Wrist roll'];
 let data = null, arm = null, pending = false, lastFeedback = 0, cameraURL = null, cameraGood = 0;
@@ -39,6 +46,7 @@ async function api(payload, keepalive = false) {
 }
 async function action(action, extra = {}) {
   if (pending && action !== 'stop' && action !== 'release') return;
+  window.dispatchEvent(new CustomEvent('rua-operator-action', {detail:{action}}));
   const isMotion = !['stop', 'release'].includes(action);
   geminiProposal = null; geminiEpoch += 1;
   if (isMotion) pending = true;

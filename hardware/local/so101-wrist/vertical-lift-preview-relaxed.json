@@ -1,0 +1,372 @@
+{
+  "captured_at_utc": "2026-11-29T06:57:02.428228+00:00",
+  "station_url": "http://127.0.0.1:8792",
+  "arm": "arm",
+  "station_state": {
+    "arms": [
+      {
+        "active_command": null,
+        "active_trip": null,
+        "arm": "arm",
+        "base_pose": null,
+        "commanded_joints": null,
+        "controller": "ik",
+        "fault": null,
+        "gripper_opening": 0.24467303453343137,
+        "interlocks": [],
+        "last_command": null,
+        "measured_joint_efforts": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "measured_joint_velocities": [
+          -5e-324,
+          5e-324,
+          0.0,
+          -5e-324,
+          5e-324
+        ],
+        "measured_joints": [
+          -0.08039903939428206,
+          -1.8419660192121143,
+          1.5734320384242286,
+          1.2631479576689428,
+          -1.622629135454854
+        ],
+        "mode": "disabled",
+        "recovery_issue": null,
+        "rest_pose": null,
+        "revision": 0,
+        "sampled_unix_nano": "1795935422361589000",
+        "segment": null,
+        "shoulder_pan_axis_position_meters": [
+          0.0388353,
+          -8.97657e-09,
+          0.0624
+        ],
+        "tool": {
+          "model_points": [
+            [
+              0.0388353,
+              -8.97657e-09,
+              0.0624
+            ],
+            [
+              0.07060427939331199,
+              -0.015777392160727398,
+              0.11659995813326414
+            ],
+            [
+              -0.044977614452812856,
+              -0.02509086751580458,
+              0.113423499137228
+            ],
+            [
+              0.08329228149822039,
+              -0.014755104352342488,
+              0.15422859431589286
+            ],
+            [
+              0.11502005781996671,
+              0.005960293416703587,
+              0.10299344519980824
+            ],
+            [
+              0.17367186616139574,
+              0.011377295997075095,
+              0.014037079155775734
+            ]
+          ],
+          "orientation": {
+            "approach": [
+              0.5431,
+              0.0438,
+              -0.8385
+            ],
+            "goal": null,
+            "jaw_yaw_radians": 1.5660844302873178,
+            "jaw_yaw_reference": "world_x",
+            "radians_from_down": 0.5761888023155526
+          },
+          "position": [
+            0.17367186616139574,
+            0.011377295997075095,
+            0.014037079155775734
+          ],
+          "quaternion": [
+            0.684746505945303,
+            0.6711146111921948,
+            0.21823594617265413,
+            0.1819353540084338
+          ]
+        }
+      }
+    ],
+    "description": "SO-101 with TPU fingers and a wrist camera attached to the gripper body;\nthe camera follows wrist_roll. Relative to the base, world +X is forward,\n+Y left, and +Z up, not relative to the camera image.\nWhen the base is on the workspace surface at world Z=0, that surface is the\nnominal tabletop. Tool position is the nominal midpoint between the inward distal\nfinger surfaces at gripper angle zero, not the lowest point of the fingers.\nTool local +Z points from palm toward fingertips; the jaws close along local X.\nOne finger is fixed; the other swings toward it when closing.\nThe camera is above the gripper in the resting pose and looks toward the fingers.\nIts board connector is on the rear edge nearest the gripper. The hardware profile\nprovides no optical calibration for pose, image rotation or mirroring. Use the\nimages to establish the current scene.\nThe arm swings in a vertical plane through shoulder_pan: the target direction from\nthat axis guides approach heading; use preview to check reachability. Jaw yaw is a world-frame orientation, not the\nwrist_roll joint angle. For the same approach, yaw + 90 degrees gives a perpendicular\nclosing line; yaw + 180 gives the same line but swaps the fingers and turns the camera.\nWhen either 180-degree alternative suits the task, preview both and prefer less wrist\nrotation from the current pose. Wrist limits exclude some yaws. Gripper opening uses the configured\nendpoints. TPU deformation and secure grasp are not established by\nmodel geometry or estimated contact.",
+    "jaw_closing_axis": "x",
+    "joint_names": [
+      "shoulder_pan",
+      "shoulder_lift",
+      "elbow_flex",
+      "wrist_flex",
+      "wrist_roll"
+    ],
+    "lease": null,
+    "max_joint_speed": 2.5,
+    "robot": "so101-5B7B015191",
+    "surface_guard": {
+      "leeway_meters": 0.01,
+      "surface_height_meters": 0.0
+    }
+  },
+  "arm_state": {
+    "active_command": null,
+    "active_trip": null,
+    "arm": "arm",
+    "base_pose": null,
+    "commanded_joints": null,
+    "controller": "ik",
+    "fault": null,
+    "gripper_opening": 0.24467303453343137,
+    "interlocks": [],
+    "last_command": null,
+    "measured_joint_efforts": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "measured_joint_velocities": [
+      -5e-324,
+      5e-324,
+      0.0,
+      -5e-324,
+      5e-324
+    ],
+    "measured_joints": [
+      -0.08039903939428206,
+      -1.8419660192121143,
+      1.5734320384242286,
+      1.2631479576689428,
+      -1.622629135454854
+    ],
+    "mode": "disabled",
+    "recovery_issue": null,
+    "rest_pose": null,
+    "revision": 0,
+    "sampled_unix_nano": "1795935422361589000",
+    "segment": null,
+    "shoulder_pan_axis_position_meters": [
+      0.0388353,
+      -8.97657e-09,
+      0.0624
+    ],
+    "tool": {
+      "model_points": [
+        [
+          0.0388353,
+          -8.97657e-09,
+          0.0624
+        ],
+        [
+          0.07060427939331199,
+          -0.015777392160727398,
+          0.11659995813326414
+        ],
+        [
+          -0.044977614452812856,
+          -0.02509086751580458,
+          0.113423499137228
+        ],
+        [
+          0.08329228149822039,
+          -0.014755104352342488,
+          0.15422859431589286
+        ],
+        [
+          0.11502005781996671,
+          0.005960293416703587,
+          0.10299344519980824
+        ],
+        [
+          0.17367186616139574,
+          0.011377295997075095,
+          0.014037079155775734
+        ]
+      ],
+      "orientation": {
+        "approach": [
+          0.5431,
+          0.0438,
+          -0.8385
+        ],
+        "goal": null,
+        "jaw_yaw_radians": 1.5660844302873178,
+        "jaw_yaw_reference": "world_x",
+        "radians_from_down": 0.5761888023155526
+      },
+      "position": [
+        0.17367186616139574,
+        0.011377295997075095,
+        0.014037079155775734
+      ],
+      "quaternion": [
+        0.684746505945303,
+        0.6711146111921948,
+        0.21823594617265413,
+        0.1819353540084338
+      ]
+    }
+  },
+  "previews": {
+    "40mm": {
+      "requested_position": [
+        0.17367186616139574,
+        0.011377295997075095,
+        0.054037079155775734
+      ],
+      "requested_orientation": null,
+      "answer": {
+        "calculation_milliseconds": 7.139875,
+        "effective_motion_limits": {
+          "max_joint_acceleration": 5.0,
+          "max_joint_jerk": 80.0,
+          "max_joint_speed": 2.5
+        },
+        "jaw_yaw_ranges": [
+          {
+            "from_radians": 0.0,
+            "reachable": false,
+            "reason": "Needs a wrist roll outside its calibrated range of -170 to 112 degrees",
+            "to_radians": 0.21969729266289928
+          },
+          {
+            "from_radians": 0.2196972926628989,
+            "reachable": true,
+            "reason": null,
+            "to_radians": 5.140707660200036
+          },
+          {
+            "from_radians": 5.140707660200036,
+            "reachable": false,
+            "reason": "Needs a wrist roll outside its calibrated range of -170 to 112 degrees",
+            "to_radians": 6.283185307179586
+          }
+        ],
+        "outcome": {
+          "kind": "projected",
+          "pose": {
+            "joints": [
+              -0.0803247206900746,
+              -1.299576388193243,
+              1.1328474982321008,
+              1.266215919244714,
+              -1.6079300157893792
+            ],
+            "orientation": {
+              "approach": [
+                0.4525944857259523,
+                0.03643918980567559,
+                -0.8909716139904612
+              ],
+              "jaw_yaw_radians": 1.575094567633999
+            },
+            "orientation_error_radians": null,
+            "position": [
+              0.17695347326798064,
+              0.011644808135987682,
+              0.05217380463027267
+            ],
+            "position_error_meters": 0.003783160042060442,
+            "quaternion": [
+              0.6894452247282902,
+              0.6856756442331813,
+              0.17822825545024595,
+              0.15082732499096918
+            ]
+          },
+          "reason": "Not reachable exactly: a joint stops at its limit short of the pose; a move runs to this closest pose the solver found, 3.8 mm from the target",
+          "within_tolerance": false
+        },
+        "requested": null
+      }
+    },
+    "60mm": {
+      "requested_position": [
+        0.17367186616139574,
+        0.011377295997075095,
+        0.07403707915577573
+      ],
+      "requested_orientation": null,
+      "answer": {
+        "calculation_milliseconds": 6.979542,
+        "effective_motion_limits": {
+          "max_joint_acceleration": 5.0,
+          "max_joint_jerk": 80.0,
+          "max_joint_speed": 2.5
+        },
+        "jaw_yaw_ranges": [
+          {
+            "from_radians": 0.0,
+            "reachable": false,
+            "reason": "Needs a wrist roll outside its calibrated range of -170 to 112 degrees",
+            "to_radians": 0.2273982118642204
+          },
+          {
+            "from_radians": 0.22739821186422057,
+            "reachable": true,
+            "reason": null,
+            "to_radians": 5.148408579401357
+          },
+          {
+            "from_radians": 5.148408579401357,
+            "reachable": false,
+            "reason": "Needs a wrist roll outside its calibrated range of -170 to 112 degrees",
+            "to_radians": 6.283185307179586
+          }
+        ],
+        "outcome": {
+          "kind": "projected",
+          "pose": {
+            "joints": [
+              -0.08018262817966239,
+              -1.4267462887169218,
+              1.1201567369245076,
+              1.266215919244714,
+              -1.5722126025798109
+            ],
+            "orientation": {
+              "approach": [
+                0.5719872040501351,
+                0.04596881726304236,
+                -0.8189734466039458
+              ],
+              "jaw_yaw_radians": 1.6185125222122263
+            },
+            "orientation_error_radians": null,
+            "position": [
+              0.1853772175494592,
+              0.012334156869268358,
+              0.06923924380152682
+            ],
+            "position_error_meters": 0.012686609394682831,
+            "quaternion": [
+              0.6641242254159468,
+              0.6844163473483384,
+              0.22613434495632048,
+              0.1984352154462583
+            ]
+          },
+          "reason": "Not reachable exactly: a joint stops at its limit short of the pose; a move runs to this closest pose the solver found, 12.7 mm from the target",
+          "within_tolerance": false
+        },
+        "requested": null
+      }
+    }
+  },
+  "scope": "Read-only state and position-only pose preview; no lease or motion command."
+}

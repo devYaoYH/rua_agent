@@ -32,16 +32,58 @@ def build(scene, capture):
     tree = ET.parse(FIXTURE / "environment.xml")
     world = tree.find("worldbody")
     world.find("geom[@name='floor']").set("pos", f"0 0 {scene.table_z_m}")
+    palette = [
+        ".20 .55 .80",
+        ".81 .60 .29",
+        ".86 .36 .25",
+        ".67 .32 .66",
+        ".45 .70 .40",
+        ".25 .72 .70",
+        ".47 .49 .52",
+        ".76 .73 .66",
+    ]
     for i, obj in enumerate(scene.obstacles):
-        ET.SubElement(
+        body = ET.SubElement(
             world,
-            "geom",
-            name=f"obstacle_{i}",
-            type="box",
+            "body",
+            name=f"item_{i}",
             pos=" ".join(map(str, obj.center_m)),
-            size=" ".join(str(s / 2 + 0.01) for s in obj.size_m),
-            rgba=".2 .55 .8 1",
+            quat=f"{math.cos(obj.yaw_rad / 2)} 0 0 {math.sin(obj.yaw_rad / 2)}",
         )
+        x, y, z = np.asarray(obj.size_m) / 2
+        parts = [("solid", (0, 0, 0), (x, y, z))]
+        if obj.kind == "open_tray":
+            h = obj.wall_m / 2
+            parts = [
+                ("floor", (0, 0, -z + h), (x, y, h)),
+                ("left", (0, y - h, 0), (x, h, z)),
+                ("right", (0, -y + h, 0), (x, h, z)),
+                ("front", (x - h, 0, 0), (h, y, z)),
+                ("back", (-x + h, 0, 0), (h, y, z)),
+            ]
+        for label, pos, size in parts:
+            ET.SubElement(
+                body,
+                "geom",
+                name=f"obstacle_{i}_{label}",
+                type="box",
+                pos=" ".join(map(str, pos)),
+                size=" ".join(str(s + 0.01) for s in size),
+                group="3",
+                rgba=".2 .55 .8 0",
+            )
+            ET.SubElement(
+                body,
+                "geom",
+                name=f"object_{i}_{label}",
+                type="box",
+                pos=" ".join(map(str, pos)),
+                size=" ".join(map(str, size)),
+                contype="0",
+                conaffinity="0",
+                mass="0",
+                rgba=f"{palette[i % len(palette)]} 1",
+            )
     with TemporaryDirectory() as tmp:
         env = Path(tmp) / "world.xml"
         tree.write(env)

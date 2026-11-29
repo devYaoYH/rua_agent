@@ -1,0 +1,1 @@
+Error: All SO-101 motors must start with torque off

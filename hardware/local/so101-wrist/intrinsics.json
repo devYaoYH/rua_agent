@@ -1,0 +1,134 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-11-29T06:49:37.663640+00:00",
+  "opencv_version": "4.14.0",
+  "session": {
+    "schema_version": 1,
+    "environment": "physical",
+    "created_utc": "2026-11-29T06:32:03.741169+00:00",
+    "camera": "usb:0",
+    "board": {
+      "squares_x": 7,
+      "squares_y": 5,
+      "square_length_m": 0.02,
+      "marker_length_m": 0.016,
+      "dictionary": "DICT_6X6_50",
+      "marker_ids": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16
+      ],
+      "marker_border_bits": 1,
+      "legacy_pattern": false
+    },
+    "image_size": [
+      1280,
+      720
+    ],
+    "robot_identity": null,
+    "frames": {
+      "tool": "RUA tool (feedback quaternion xyzw)",
+      "base": "SO-101 URDF root",
+      "camera": "OpenCV optical: +X right, +Y down, +Z forward"
+    }
+  },
+  "sample_hashes": {
+    "intrinsics/0001.json": "196617ecd3e3290b42c00bef9160c8c3723c6e26220b6bfccc60de9654d42f3c",
+    "intrinsics/0002.json": "9d4ae33cbde16ca50e0d42b159944c3a71293f0dcd21ef7e3b20fbf14963a5f2",
+    "intrinsics/0003.json": "d8b756d5aab2e44c46b98862838d1b2c24105ca4fcd00bb179b9e3f68b9b4c09",
+    "intrinsics/0004.json": "0e744916419a9a131b0113cec1ccfdb638da89edcd7302c32059651ab4672739",
+    "intrinsics/0005.json": "f9e8dcb04594c3d06ec2573f2cdbb3836e508d6852b507d70920a8d7c4c0736a",
+    "intrinsics/0006.json": "2ffda8a4148408705e4aa38a2cf09d6cb7c546a961a8577563ca650ddf27d2e9",
+    "intrinsics/0007.json": "a9d96ce177f36323ee868dbeb0d7da148173b133ee7231e7c080db674c73d608",
+    "intrinsics/0008.json": "4c1879884a4bc31e81bdeab2959ea91fa87ad429bb5dad9c47d94a45874dcd46",
+    "intrinsics/0009.json": "0ba1c2d78c8a1202b225b7a778a075264ecbeee0b8b48336808d7a78025f797b",
+    "intrinsics/0010.json": "5e577331ab62f06d3f8657ea647923c388ff43bb0fab0cd1f092b35bb6de4ebf",
+    "intrinsics/0011.json": "a3e01d24b94e1e3cb800a14747d64ae0c3ddde017fc01753dc7106f1940749c6",
+    "intrinsics/0012.json": "0322e94b4b029d16b7d2c18e76eaeb2137e27f29c529491ad2d32ba90d9266f7",
+    "intrinsics/0013.json": "1736b5d8f537b4aa942d1dd223bb53a7b760ed5339a1af02ea8667f4de9f5b58",
+    "intrinsics/0014.json": "a2731492f80fae6022e0ae94401433864a603a4f23064fde5fe63bb27a8801b3",
+    "intrinsics/0015.json": "14ba85442aae8908c1c7ae7662db123a4682c52001565e733d3b1c388f2b5164",
+    "intrinsics/0016.json": "0d362858cd4905d43a2c628858c77c70690af858aef6d4b969d1e9951bd418cd",
+    "intrinsics/0017.json": "bfda76885a5be3be669b6a2393f46b676de67bfe18fd2c4db9a51048fc5c54b2",
+    "intrinsics/0018.json": "453395c06c3076b59e97a38b248cffe1b48baa48e732a9d666687b4fc19973c2",
+    "intrinsics/0019.json": "e10870966def750f6f955a24d2fb57e866c408f3bc1b922c2ef38e86c7c98eca",
+    "intrinsics/0020.json": "62c1754705264c168a146f64e2c7afb40a237e4919da82bc938f2240b68f05ad",
+    "intrinsics/0021.json": "25f901a1096b82370e3d2dbbfffde6ddcca00dc0814b4fd1da8de9fc39a2d169",
+    "intrinsics/0022.json": "7c4b1f6ee67c3dada8ab8a5980106d80daeab9a354fd01e88898082add8ed16d",
+    "intrinsics/0023.json": "30652154cc3c0aa3d17716f8b9dbad50f0a32871bb904940cf447ae4ecf8b294",
+    "intrinsics/0024.json": "7ab64cd4347054a8658b3369ccd08351fd0894128ad4554a4c12349de287fb62",
+    "intrinsics/0025.json": "bf07b9862aff2b85a14db8364c993c101fd2809a0fbe623fa64eca9d4af482b5"
+  },
+  "K": [
+    [
+      732.1644506168126,
+      0.0,
+      645.5579682109865
+    ],
+    [
+      0.0,
+      731.9226239779431,
+      380.03046131466914
+    ],
+    [
+      0.0,
+      0.0,
+      1.0
+    ]
+  ],
+  "D": [
+    0.10241565634778138,
+    -0.0537287600132371,
+    0.004230925408750113,
+    0.002778410449044496,
+    -0.09522188921628987
+  ],
+  "image_size": [
+    1280,
+    720
+  ],
+  "rms_px": 0.8313843411377535,
+  "per_view_rms_px": [
+    0.5989847779273987,
+    0.484917014837265,
+    1.0976694822311401,
+    0.8021624684333801,
+    1.9144315719604492,
+    0.8861696720123291,
+    0.5419732332229614,
+    1.1615339517593384,
+    1.2411417961120605,
+    0.5572156310081482,
+    0.8310809135437012,
+    0.5283535122871399,
+    0.3397124707698822,
+    0.2497348040342331,
+    0.6155967116355896,
+    0.5662969946861267,
+    0.663328230381012,
+    0.8056672811508179,
+    0.8275951147079468,
+    0.9178445339202881,
+    0.4936247766017914,
+    0.937095582485199,
+    0.7533674836158752,
+    0.32071056962013245,
+    0.7253278493881226
+  ],
+  "board_normal_span_deg": 80.84091919502528,
+  "image_coverage_fraction": 0.45757969816297195
+}

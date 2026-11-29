@@ -13,7 +13,7 @@ AGENT = "antigravity-preview-09-2026"
 SKILLS = ROOT / "vendor/robotics-antigravity-plugin/plugins/robotics/skills"
 
 
-def ask(image, prompt, schema, skill):
+def ask(image, prompt, schema, skill, overview=None):
     load_dotenv(ROOT / ".env")
     key = os.environ.get("GEMINI_API_KEY")
     if not key:
@@ -31,13 +31,32 @@ def ask(image, prompt, schema, skill):
             environment="remote",
             timeout=180,
             input=[
-                {"type": "text", "text": text},
+                {
+                    "type": "text",
+                    "text": text
+                    + (
+                        "\nFirst image: wrist. Second image: fixed overview."
+                        if overview
+                        else ""
+                    ),
+                },
                 {
                     "type": "image",
                     "mime_type": "image/jpeg",
                     "data": base64.b64encode(image).decode("ascii"),
                 },
-            ],
+            ]
+            + (
+                [
+                    {
+                        "type": "image",
+                        "mime_type": "image/jpeg",
+                        "data": base64.b64encode(overview).decode("ascii"),
+                    }
+                ]
+                if overview
+                else []
+            ),
         )
     answer = (result.output_text or "").strip()
     if answer.startswith("```") and answer.endswith("```"):
@@ -45,7 +64,7 @@ def ask(image, prompt, schema, skill):
     return schema.model_validate_json(answer)
 
 
-def reconstruct(image, survey):
+def reconstruct(image, survey, overview=None):
     anchors = (
         survey.model_dump_json(include={"table_z_m", "obstacles"})
         if survey
@@ -53,17 +72,22 @@ def reconstruct(image, survey):
     )
     return ask(
         image,
-        "Reconstruct the visible static tabletop obstacles as conservative axis-aligned "
-        "boxes. Exclude the arm, attached camera and table from obstacles. Dimensions in metres, "
+        "Reconstruct the visible static tabletop obstacles as conservative "
+        "yaw-oriented boxes or open trays (walls and floor with wall_m). Identify objects from "
+        "the supplied views. For an irregular object, use separately named visible parts when "
+        "one box would fill an opening or materially distort its shape. Record uncertainty "
+        "where the views do not establish geometry. Exclude the arm, attached camera and table "
+        "from obstacles. Dimensions in metres, "
         "+X forward, +Y left, +Z up from base. With measured anchors, retain their names, centers "
         "and full sizes if consistent with the view. Report missing, additional, ambiguous "
         f"or inconsistent obstacles as uncertainties. Measured anchors: {anchors}",
         Reconstruction,
         "rgb-object-localization",
+        overview,
     )
 
 
-def propose(image, scene, capture, goal, feedback=""):
+def propose(image, scene, capture, goal, feedback="", overview=None):
     return ask(
         image,
         f"Task: {goal}\nScene: {scene.model_dump_json()}\n"
@@ -74,4 +98,5 @@ def propose(image, scene, capture, goal, feedback=""):
         f"a route without changing the task. Feedback: {feedback}",
         Route,
         "motion-planning",
+        overview,
     )

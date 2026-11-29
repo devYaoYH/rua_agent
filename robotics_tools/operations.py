@@ -21,6 +21,7 @@ from application.contracts import (
 
 RUNS = ROOT / "runs"
 CAPTURE_FILES = {
+    "wrist-calibration.json",
     "photo.jpg",
     "overview.jpg",
     "capture.json",
@@ -129,6 +130,7 @@ async def robotics_capabilities(params):
         ],
         "scope": "Free-space positional reaches with fixed jaw opening. The mock source additionally supports a staged scoop pickup with an explicit MuJoCo grasp constraint through robotics_plan_pickup.",
         "capture_sources": ["fixture", "mock", "physical"],
+        "wrist_calibration": "robotics_calibration(target='hardware') loads the accepted local profile. Hardware wrist images and physical captures use its camera source and resolution; captures save wrist-calibration.json. Simulation uses its own model. Surveyed scene landmarks are still required for physical trajectory monitoring.",
         "units": {
             "position": "metres in robot base frame, +X forward, +Y left, +Z up",
             "joints": "radians",
@@ -194,8 +196,17 @@ async def robotics_capture(params):
     if params.source == "fixture":
         return await asyncio.to_thread(capture_fixture)
     from application.capture import physical
-    capture, image, overview = await physical(params.camera, params.overview_camera)
+    from robotics_tools.calibration import load, check_image, check_capture
+
+    profile = load() if params.camera in {"wrist", "usb:0"} else None
+    camera = profile["camera"] if profile else params.camera
+    capture, image, overview = await physical(camera, params.overview_camera)
+    if profile:
+        check_image(profile, image)
+        check_capture(profile, capture)
     out = new_episode("capture")
+    if profile:
+        save(out / "wrist-calibration.json", profile)
     save(out / "capture.json", capture)
     (out / "photo.jpg").write_bytes(image)
     if overview:
@@ -274,6 +285,20 @@ def build_environment(params):
     else:
         prepared = build(scene, capture)
     optics = survey.wrist if survey else None
+    if capture.source == "station" and "wrist-calibration.json" in names:
+        from types import SimpleNamespace
+
+        profile = json.loads((source / "wrist-calibration.json").read_bytes())
+        if optics:
+            if any(
+                optics.model_dump(mode="json")[key] != value
+                for key, value in profile["optics"].items()
+            ):
+                raise ValueError(
+                    "Survey wrist optics differ from the captured calibration"
+                )
+        else:
+            optics = SimpleNamespace(**profile["optics"])
     calibrate_wrist(prepared[0], prepared[1], optics)
     mj.mj_saveModel(prepared[0], str(out / "scene.mjb"))
     scene_preview(out, prepared)
@@ -465,6 +490,24 @@ async def robotics_control_camera(params):
     from hebbian_rua import StationClient
     from robotics_tools.joints import endpoint
 
+    if params.target == "hardware" and params.camera == "wrist":
+        from application.usb import snapshot
+        from robotics_tools.calibration import load, check_image
+
+        profile = load()
+        jpeg, stamp = await snapshot(profile["camera"])
+        check_image(profile, jpeg)
+        return {
+            "target": "hardware",
+            "camera": profile["camera"],
+            "captured_unix_ns": int(stamp * 1e9),
+            "calibration": profile,
+            "image": {
+                "data": base64.b64encode(jpeg).decode("ascii"),
+                "mimeType": "image/jpeg",
+            },
+        }
+
     async with (
         asyncio.timeout(8),
         StationClient(
@@ -504,3 +547,15 @@ async def robotics_set_gripper(params):
     from robotics_tools.joints import move
 
     return await move(params, gripper=True)
+
+
+async def robotics_calibration(params):
+    if params.target == "simulation":
+        return {
+            "target": "simulation",
+            "source": "simulation model",
+            "physical_calibration_applied": False,
+        }
+    from robotics_tools.calibration import load
+
+    return load()

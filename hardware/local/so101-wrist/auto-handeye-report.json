@@ -1,0 +1,315 @@
+{
+  "started_utc": "2026-11-29T07:10:08.780919+00:00",
+  "stage": "handeye",
+  "events": [
+    {
+      "target": 1,
+      "sample": "handeye/0001",
+      "corners": 22,
+      "rms_px": 0.7079554796218872
+    },
+    {
+      "target": 2,
+      "sample": "handeye/0002",
+      "corners": 24,
+      "rms_px": 0.8251230716705322
+    },
+    {
+      "target": 3,
+      "sample": "handeye/0003",
+      "corners": 24,
+      "rms_px": 0.8185246586799622
+    },
+    {
+      "target": 4,
+      "sample": "handeye/0004",
+      "corners": 24,
+      "rms_px": 0.7993485927581787
+    },
+    {
+      "target": 5,
+      "sample": "handeye/0005",
+      "corners": 24,
+      "rms_px": 0.8161750435829163
+    },
+    {
+      "target": 6,
+      "sample": "handeye/0006",
+      "corners": 24,
+      "rms_px": 0.7625449299812317
+    },
+    {
+      "target": 7,
+      "sample": "handeye/0007",
+      "corners": 24,
+      "rms_px": 0.9616169333457947
+    },
+    {
+      "target": 8,
+      "sample": "handeye/0008",
+      "corners": 24,
+      "rms_px": 0.7110430002212524
+    },
+    {
+      "target": 9,
+      "sample": "handeye/0009",
+      "corners": 24,
+      "rms_px": 0.9302593469619751
+    },
+    {
+      "target": 10,
+      "sample": "handeye/0010",
+      "corners": 24,
+      "rms_px": 0.7883535623550415
+    },
+    {
+      "target": 11,
+      "sample": "handeye/0011",
+      "corners": 24,
+      "rms_px": 0.9211866855621338
+    },
+    {
+      "target": 12,
+      "sample": "handeye/0012",
+      "corners": 24,
+      "rms_px": 0.8086737394332886
+    },
+    {
+      "target": 13,
+      "sample": "handeye/0013",
+      "corners": 24,
+      "rms_px": 0.8608852028846741
+    },
+    {
+      "target": 14,
+      "sample": "handeye/0014",
+      "corners": 24,
+      "rms_px": 0.7822801470756531
+    },
+    {
+      "target": 15,
+      "sample": "handeye/0015",
+      "corners": 24,
+      "rms_px": 0.8490697145462036
+    },
+    {
+      "target": 16,
+      "sample": "handeye/0016",
+      "corners": 24,
+      "rms_px": 0.7283361554145813
+    },
+    {
+      "target": 17,
+      "sample": "handeye/0017",
+      "corners": 24,
+      "rms_px": 0.9399025440216064
+    },
+    {
+      "target": 18,
+      "sample": "handeye/0018",
+      "corners": 24,
+      "rms_px": 0.7845699191093445
+    },
+    {
+      "target": 19,
+      "sample": "handeye/0019",
+      "corners": 24,
+      "rms_px": 0.8824282288551331
+    },
+    {
+      "target": 20,
+      "sample": "handeye/0020",
+      "corners": 24,
+      "rms_px": 0.7821896076202393
+    },
+    {
+      "target": 21,
+      "sample": "handeye/0021",
+      "corners": 24,
+      "rms_px": 0.8085437417030334
+    },
+    {
+      "target": 22,
+      "sample": "handeye/0022",
+      "corners": 24,
+      "rms_px": 0.7808921933174133
+    },
+    {
+      "target": 23,
+      "sample": "handeye/0023",
+      "corners": 24,
+      "rms_px": 0.8085154294967651
+    },
+    {
+      "target": 24,
+      "sample": "handeye/0024",
+      "corners": 24,
+      "rms_px": 0.7922652363777161
+    },
+    {
+      "target": 25,
+      "sample": "handeye/0025",
+      "corners": 24,
+      "rms_px": 0.7961215376853943
+    }
+  ],
+  "saved": 25,
+  "errors": [],
+  "parked_and_disabled": true,
+  "final_state": {
+    "active_command": null,
+    "active_trip": null,
+    "arm": "arm",
+    "base_pose": null,
+    "commanded_joints": null,
+    "controller": "ik",
+    "fault": null,
+    "gripper_opening": 0.24467303453343137,
+    "interlocks": [],
+    "last_command": {
+      "accepted_unix_nano": "1795936356761554000",
+      "checkpoints": [],
+      "command": {
+        "action": "disable",
+        "kind": "control"
+      },
+      "command_id": "6b0bcdca0000004b",
+      "label": "release",
+      "phase": {
+        "achieved": {
+          "joint_error_radians": null,
+          "joint_errors_radians": null,
+          "joints": [
+            -0.07426311624273949,
+            -1.8358300960605716,
+            1.571898057636343,
+            1.258546015305286,
+            -1.6149592315154258
+          ],
+          "orientation": {
+            "approach": [
+              0.5433,
+              0.0404,
+              -0.8385
+            ],
+            "goal": null,
+            "jaw_yaw_radians": 1.5664553947746322,
+            "jaw_yaw_reference": "world_x",
+            "radians_from_down": 0.5761888063397044
+          },
+          "orientation_error_radians": null,
+          "position": [
+            0.17390282393081494,
+            0.010568988758472729,
+            0.01415310883194934
+          ],
+          "position_error_meters": null,
+          "quaternion": [
+            0.684231566039128,
+            0.6716396070061317,
+            0.21697487390711465,
+            0.1834374728055391
+          ],
+          "sampled_at": 1795936356.792521
+        },
+        "completion": {
+          "detail": null,
+          "finished_unix_nano": "1795936356792521000",
+          "gripper": null,
+          "outcome": "completed"
+        },
+        "kind": "finished"
+      },
+      "trace_context": null
+    },
+    "measured_joint_efforts": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "measured_joint_velocities": [
+      -2.188219435319418e-53,
+      -2.0999357055333953e-09,
+      3.501170951387977e-09,
+      7.612630281901588e-10,
+      2.6990813795731463e-14
+    ],
+    "measured_joints": [
+      -0.07426311624273949,
+      -1.8358300960605716,
+      1.571898057636343,
+      1.258546015305286,
+      -1.6149592315154258
+    ],
+    "mode": "disabled",
+    "recovery_issue": null,
+    "rest_pose": null,
+    "revision": 0,
+    "sampled_unix_nano": "1795936356849087000",
+    "segment": null,
+    "shoulder_pan_axis_position_meters": [
+      0.0388353,
+      -8.97657e-09,
+      0.0624
+    ],
+    "tool": {
+      "model_points": [
+        [
+          0.0388353,
+          -8.97657e-09,
+          0.0624
+        ],
+        [
+          0.07050687403045999,
+          -0.015972025951630817,
+          0.11659995761678658
+        ],
+        [
+          -0.04514725015553539,
+          -0.02457741493151109,
+          0.114135056143033
+        ],
+        [
+          0.08336955622781086,
+          -0.015015061520590244,
+          0.15434751533505603
+        ],
+        [
+          0.11522384174008912,
+          0.005505268313820536,
+          0.10311236570134022
+        ],
+        [
+          0.17390282393081494,
+          0.010568988758472729,
+          0.01415310883194934
+        ]
+      ],
+      "orientation": {
+        "approach": [
+          0.5433,
+          0.0404,
+          -0.8385
+        ],
+        "goal": null,
+        "jaw_yaw_radians": 1.5664553947746322,
+        "jaw_yaw_reference": "world_x",
+        "radians_from_down": 0.5761888063397044
+      },
+      "position": [
+        0.17390282393081494,
+        0.010568988758472729,
+        0.01415310883194934
+      ],
+      "quaternion": [
+        0.684231566039128,
+        0.6716396070061317,
+        0.21697487390711465,
+        0.1834374728055391
+      ]
+    }
+  },
+  "finished_utc": "2026-11-29T07:12:36.857056+00:00"
+}

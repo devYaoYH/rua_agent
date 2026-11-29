@@ -1,0 +1,96 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-11-29T07:14:08.298337+00:00",
+  "accepted": true,
+  "session": {
+    "schema_version": 1,
+    "environment": "physical",
+    "created_utc": "2026-11-29T06:32:03.741169+00:00",
+    "camera": "usb:0",
+    "board": {
+      "squares_x": 7,
+      "squares_y": 5,
+      "square_length_m": 0.02,
+      "marker_length_m": 0.016,
+      "dictionary": "DICT_6X6_50",
+      "marker_ids": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16
+      ],
+      "marker_border_bits": 1,
+      "legacy_pattern": false
+    },
+    "image_size": [
+      1280,
+      720
+    ],
+    "robot_identity": {
+      "robot": "so101-5B7B015191",
+      "setup_calibration_sha256": "9c98b4f00f7fe52425226ff0b572f647b547f3eea24674ea0888dafee63ae037",
+      "station_configuration": "7813ae62777f1aee55bdaa34bf5937b7aee2eb592b290642c09e4dcb74345af8"
+    },
+    "frames": {
+      "tool": "RUA tool (feedback quaternion xyzw)",
+      "base": "SO-101 URDF root",
+      "camera": "OpenCV optical: +X right, +Y down, +Z forward"
+    }
+  },
+  "handeye_sha256": "ddff0ab3554a4e807848b0f75ef0dbfd38a069478b9214adf545ee87bb47eba9",
+  "sample_hashes": {
+    "validation/0001.json": "4f2dff6842e379e198c985b108a5cff734a4f36a885f6c2c84011f81d4a24f04",
+    "validation/0002.json": "1a4fe53c69f9c39c4f3a39a121c8f56ca108072af4ebfb4d61456c871b324e4b",
+    "validation/0003.json": "5da4b75ef2555e19b13eb3e36b15c9101df60c412220520cf391faec858cbd84",
+    "validation/0004.json": "287966afe4e22bbe4b10bb80d4e710a1ef08a9fcae74160d88667f9388ff8493",
+    "validation/0005.json": "b72d987b1906be3a57b96115e2d35031e515e1e7a23731efb49a7dab390df883",
+    "validation/0006.json": "67815ec28929b7cb090470641f0272d47d1c525ac32ef9f852575ce4d52d8e31"
+  },
+  "report": {
+    "position_rms_mm": 1.5745205280119026,
+    "position_max_mm": 1.9732507851283752,
+    "rotation_rms_deg": 0.279089083181956,
+    "rotation_max_deg": 0.4293862047572419,
+    "per_view_position_mm": [
+      1.8031111226257128,
+      1.9732507851283752,
+      1.3132404213906819,
+      1.4741765445104063,
+      1.514524367427271,
+      1.2402338605879848
+    ],
+    "per_view_rotation_deg": [
+      0.09152996803930921,
+      0.2867929238409464,
+      0.18437949376943186,
+      0.2978631773261974,
+      0.2638666309486575,
+      0.4293862047572419
+    ]
+  },
+  "board_pose_rms_px": [
+    0.7820982933044434,
+    0.8923091888427734,
+    0.8795628547668457,
+    0.6950439810752869,
+    0.7771052718162537,
+    0.7960726022720337
+  ],
+  "limits": {
+    "position_max_mm": 5.0,
+    "rotation_max_deg": 2.0
+  }
+}

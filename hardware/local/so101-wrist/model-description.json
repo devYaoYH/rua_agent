@@ -1,0 +1,178 @@
+{
+  "mjcf_path": "/Users/yaoyiheng/_Projects/rua_agent/vendor/rua/.cache/so101-mujoco-model/9db377b26f7fa2fb36a4c6a64409615d02eed789/setup/src/so101_setup/assets/robot/so101/robot-soft-gripper-camera.xml",
+  "model_name": "so101_soft_gripper_camera",
+  "arms": {
+    "arm": {
+      "joint_names": [
+        "shoulder_pan",
+        "shoulder_lift",
+        "elbow_flex",
+        "wrist_flex",
+        "wrist_roll"
+      ],
+      "dof": 5,
+      "q_min": [
+        -1.9199,
+        -1.7453,
+        -1.69,
+        -1.6581,
+        -2.7438
+      ],
+      "q_max": [
+        1.9199,
+        1.7453,
+        1.69,
+        1.6581,
+        2.8412
+      ],
+      "ee_site_name": "gripper_frame",
+      "gripper_actuator": "gripper",
+      "gripper_ctrlrange": [
+        -0.17453,
+        1.74533
+      ],
+      "gripper_open_ctrl": 1.74533,
+      "gripper_closed_ctrl": -0.17453,
+      "gripper_frame_info": {
+        "arm": "arm",
+        "ee_site_name": "gripper_frame",
+        "gripper_cmd": 0.0,
+        "approach_axis_ee": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "closing_axis_ee": [
+          -1.0,
+          -0.0,
+          -0.0
+        ],
+        "slim_axis_ee": [
+          -0.0,
+          1.0,
+          -0.0
+        ],
+        "open_inner_gap_m": 0.0074,
+        "closed_inner_gap_m": 0.0,
+        "inner_gap_m": 0.0074,
+        "sphere_inner_y_gap_m": 0.0074,
+        "open_outer_width_m": 0.0877,
+        "closed_outer_width_m": 0.0393,
+        "slim_profile_width_m": 0.0466,
+        "pad_bounds_ee_m": {
+          "x_min_max": [
+            -0.1039,
+            -0.0162
+          ],
+          "y_min_max": [
+            -0.0234,
+            0.0232
+          ],
+          "z_min_max": [
+            -0.1004,
+            -0.0766
+          ]
+        },
+        "pad_sphere_bounds_ee_m": {
+          "x_min_max": [
+            -0.1039,
+            -0.0162
+          ],
+          "y_min_max": [
+            -0.0234,
+            0.0232
+          ],
+          "z_min_max": [
+            -0.1004,
+            -0.0766
+          ]
+        },
+        "housing_bounds_ee_m": {
+          "x_min_max": [
+            -0.0225,
+            0.0155
+          ],
+          "y_min_max": [
+            0.0203,
+            0.0871
+          ],
+          "z_min_max": [
+            -0.1207,
+            -0.078
+          ]
+        },
+        "gripper_sphere_bounds_ee_m": {
+          "x_min_max": [
+            -0.1039,
+            0.0155
+          ],
+          "y_min_max": [
+            -0.0234,
+            0.0871
+          ],
+          "z_min_max": [
+            -0.1207,
+            -0.0766
+          ]
+        },
+        "palm_housing_z_max_ee_m": -0.078,
+        "asymmetric_protrusions": [
+          {
+            "axis_ee": "+Y_ee",
+            "direction_ee": [
+              -0.0,
+              1.0,
+              -0.0
+            ],
+            "max_extent_m": 0.0871,
+            "opposite_extent_m": 0.0234,
+            "asymmetry_m": 0.0637,
+            "approach_range_m": [
+              -0.1207,
+              -0.078
+            ]
+          },
+          {
+            "axis_ee": "-X_ee",
+            "direction_ee": [
+              -1.0,
+              -0.0,
+              -0.0
+            ],
+            "max_extent_m": 0.1039,
+            "opposite_extent_m": 0.0155,
+            "asymmetry_m": 0.0884,
+            "approach_range_m": [
+              -0.1004,
+              -0.0766
+            ]
+          }
+        ],
+        "top_down_rot_hint": [
+          [
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            -1.0
+          ]
+        ],
+        "axes_in_ee_frame": {
+          "approach": "+Z_ee: wrist-to-fingertip approach axis",
+          "closing": "\u00b1X_ee: jaw opening/closing axis",
+          "slim": "\u00b1Y_ee: slim finger-pad profile axis; asymmetric protrusion on +Y_ee, -X_ee"
+        }
+      }
+    }
+  },
+  "cameras": [],
+  "summary_text": "Robot: so101_soft_gripper_camera (/Users/yaoyiheng/_Projects/rua_agent/vendor/rua/.cache/so101-mujoco-model/9db377b26f7fa2fb36a4c6a64409615d02eed789/setup/src/so101_setup/assets/robot/so101/robot-soft-gripper-camera.xml)\nCameras: none\nArm 'arm' (5-DoF): joints=['shoulder_pan', 'shoulder_lift', 'elbow_flex', 'wrist_flex', 'wrist_roll'], ee_site='gripper_frame'\n  q_min=[-1.9199, -1.7453, -1.69, -1.6581, -2.7438], q_max=[1.9199, 1.7453, 1.69, 1.6581, 2.8412]\n  gripper: actuator='gripper' mjcf_ctrlrange=[-0.17453, 1.74533] (mjcf_open=1.74533, mjcf_closed=-0.17453; planner gripper_cmd: 0.0=open..1.0=closed \u2014 check runtime action_spec for command scale)\n  ee_axes: approach=+Z_ee, closing=\u00b1X_ee (inner_gap open=7.4mm closed=0.0mm; outer_w open=88mm closed=39mm), slim=\u00b1Y_ee (slim_w=47mm), protrusions=+Y_ee(87mm), -X_ee(104mm)"
+}

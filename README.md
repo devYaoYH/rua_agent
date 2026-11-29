@@ -2,22 +2,23 @@
 
 Camera-guided planning and MuJoCo rehearsal for an SO-101 arm with a soft gripper and wrist camera. Google's hosted Antigravity agent reconstructs a tabletop scene and proposes a route. Local code simulates the motion, exports a structured RUA action sequence, and checks live feedback during supervised physical execution.
 
-The current controller supports free-space tool-position goals with a fixed jaw opening and static, axis-aligned obstacle boxes. Grasping, pushing, payloads, moving obstacles and orientation-constrained goals require additional task models.
+The current controller supports free-space tool-position goals with a fixed jaw opening and static oriented boxes and open trays. Grasping, pushing, payloads, moving obstacles and orientation-constrained goals require additional task models.
 
 ## Agent workflow
 
 ```mermaid
 flowchart TD
-    A["Capture physical setup<br/>Camera photo and measured arm state"] --> B["Hosted Antigravity agent<br/>Reconstruct scene from photo and survey"]
-    B --> C["Build local MuJoCo scene<br/>Calibrated SO-101, table and obstacle boxes"]
+    A["Capture physical setup<br/>Wrist and overview images plus arm state"] --> B["Hosted Antigravity agent<br/>Reconstruct scene from images and survey"]
+    B --> C["Build local MuJoCo scene<br/>Calibrated SO-101, table and object geometry"]
     C --> D["Listen for user request<br/>Typed goal in terminal"]
     D --> E["Hosted Antigravity agent<br/>Propose ordered tool positions"]
     E --> F["Local MuJoCo rehearsal<br/>IK, dynamics, contacts and settling"]
     F --> G{"Candidate passes?"}
     G -- "Failure feedback, up to two revisions" --> E
-    G -- Yes --> H["Save episode for review<br/>Trajectory GIF, RUA JSON and measured trace"]
+    G -- Yes --> H["Save episode for review<br/>3D model, dual-view film, waypoint references and RUA JSON"]
     H --> I["Local execution harness<br/>Inspect, preflight and execute"]
     I --> J["Physical SO-101<br/>RUA station and Feetech servos"]
+    J -- "Drift, stop confirmed, fresh capture" --> A
 ```
 
 The application uses `google-genai` with `agent="antigravity-preview-09-2026"` and `environment="remote"`. Scene and route requests send the photo, task context, an output schema and relevant DeepMind robotics skill text. Workspace measurements anchor the scene when supplied. Scene construction, physics and hardware control run locally. The listener captures a new episode for each request. [Agent adapter](application/agent.py) · [Workflow implementation](application/workflow.py)
@@ -81,7 +82,7 @@ For physical use, keep the native calibration pair at `arms/<USB-serial>/setup.t
 Start the calibrated physical RUA station on loopback port 8792 using the hardware guide, then start the listener with the appropriate camera and measured survey.
 
 ```sh
-make agent-listen CAMERA=usb:0 SURVEY=hardware/local/workspace.json
+make agent-listen CAMERA=usb:0 OVERVIEW_CAMERA=usb:1 SURVEY=hardware/local/workspace.json
 ```
 
 Direct USB capture uses the video device index. A RUA camera name such as `wrist` selects a camera published by the station. The listener reconstructs the captured setup and prompts for a goal. After reviewing the episode, invoke the local harness.
@@ -103,12 +104,15 @@ Preflight expects an enabled, stationary arm holding the rehearsed start pose. V
 | `survey.json` | Workspace measurements when supplied |
 | `scene.json`, `scene.mjb` | Reconstructed scene and compiled MuJoCo model |
 | `request.txt`, `proposal-*.json`, `route.json` | User goal, route candidates and accepted route |
-| `trajectory.gif` | Rendered local rehearsal |
+| `scene.jpg`, `review.html`, `trajectory.mp4` | Two scene views and a synchronized overview/wrist film with expected landmark positions |
+| `waypoints.json` | Per-frame projections, visibility, settled checkpoints and execution tolerances |
+| `reconstruction.json`, `overview.jpg`, `stereo.json` | Reusable scene manifest, second camera image and triangulated survey corners when available |
 | `trace.json` | Simulated joint and tool positions over time |
 | `sequence.json` | Native RUA action sequence with timed joint goals |
 | `submission.json` | File hashes, scene-match result and drift bounds, written after simulation passes |
 | `hardware-step-*.json` | Native records for completed physical steps |
-| `hardware-interruption.json` | Failure time, affected step and cause |
+| `hardware-interruption.json`, `replan-request.json` | Interrupted step, completed moves, cause and replanning eligibility |
+| `hardware-frames.jsonl`, `hardware-frames/`, `drift-report.json` | Timestamped camera and pose recordings, plus the offline audit result |
 
 Coordinates use the robot base frame with +X forward, +Y left and +Z up. Station JSON uses metres and radians. Quaternion fields use x/y/z/w order. Jaw opening runs from 0 closed to 1 open. Load native station JSON with `--input-station` in the RUA CLI. [RUA control model](https://github.com/Hebbian-Robotics/rua/blob/84f219aa6cd8033a4a15bf177cb12044171fc0b6/docs/control-model.md)
 

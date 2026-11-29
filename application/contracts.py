@@ -18,6 +18,8 @@ PATH_RAD = 0.06
 TOOL_M = 0.012
 JAW_FRACTION = 0.035
 CAMERA_CHANGE = 0.10
+MARKER_ERROR_PX = 6.0
+POSE_FRAME_SKEW_S = 0.12
 MAX_AGE_S = 900
 
 
@@ -38,8 +40,22 @@ class Contract(BaseModel):
 
 class Box(Contract):
     name: str = Field(pattern=r"^[a-zA-Z][a-zA-Z0-9_-]{0,39}$")
+    kind: Literal["box", "open_tray"] = "box"
+    yaw_rad: FiniteFloat = 0
+    wall_m: Length | None = None
     center_m: Vec3
-    size_m: tuple[Length, Length, Length]  # full extents, axis-aligned
+    size_m: tuple[Length, Length, Length]  # full extents in object coordinates
+
+    @model_validator(mode="after")
+    def walls(self):
+        if self.kind == "open_tray":
+            if self.wall_m is None or 2 * self.wall_m >= min(self.size_m):
+                raise ValueError(
+                    "Open trays need a wall thickness smaller than half their smallest dimension"
+                )
+        elif self.wall_m is not None:
+            raise ValueError("wall_m applies to open trays")
+        return self
 
 
 class Scene(Contract):
@@ -62,11 +78,20 @@ class Landmark(Contract):
 PositivePx = Annotated[FiniteFloat, Field(gt=0)]
 
 
-class WristOptics(Contract):
-    image_size: tuple[int, int]
+class Optics(Contract):
+    image_size: tuple[Annotated[int, Field(gt=0)], Annotated[int, Field(gt=0)]]
     focal_px: tuple[PositivePx, PositivePx]
     principal_px: tuple[FiniteFloat, FiniteFloat]
     distortion: tuple[FiniteFloat, FiniteFloat, FiniteFloat, FiniteFloat, FiniteFloat]
+
+
+class OverviewOptics(Optics):
+    camera: str
+    camera_in_base_m: Vec3
+    camera_to_base_rotvec: Vec3
+
+
+class WristOptics(Optics):
     camera_in_tool_m: Vec3
     camera_to_tool_rotvec: Vec3
     markers: list[Landmark] = Field(min_length=1, max_length=32)
@@ -75,6 +100,7 @@ class WristOptics(Contract):
 class Survey(Scene):
     # Normalized rectangle in a FIXED overview camera, covering the relevant static
     # workspace. Keep the moving arm outside this region throughout the route.
+    overview: OverviewOptics | None = None
     mount: Literal["fixed", "wrist"]
     wrist: WristOptics | None = None
     watch_roi: tuple[FiniteFloat, FiniteFloat, FiniteFloat, FiniteFloat] = (0, 0, 1, 1)
@@ -82,6 +108,8 @@ class Survey(Scene):
 
     @model_validator(mode="after")
     def valid_roi(self):
+        if self.overview and (not self.wrist or self.overview.camera == self.camera):
+            raise ValueError("Stereo requires distinct overview and wrist cameras")
         if self.mount == "wrist":
             if not self.wrist:
                 raise ValueError("Wrist monitoring needs measured optics and landmarks")
@@ -125,11 +153,16 @@ class Route(Contract):
 
 
 class Capture(Contract):
-    source: Literal["station", "fixture"]
+    source: Literal["station", "fixture", "photo"]
     camera: str
     robot: str
     captured_s: FiniteFloat
     joints: Joints
+    tool_quaternion: (
+        tuple[FiniteFloat, FiniteFloat, FiniteFloat, FiniteFloat] | None
+    ) = None
+    overview_camera: str | None = None
+    overview_captured_s: FiniteFloat | None = None
     jaw: FiniteFloat = Field(ge=0, le=1)
     tool_m: Vec3
     config_sha256: str
@@ -179,6 +212,12 @@ def verified_scene(scene, survey):
         return False
     for box in scene.obstacles:
         other = measured[box.name]
+        if (
+            box.kind != other.kind
+            or box.wall_m != other.wall_m
+            or abs(box.yaw_rad - other.yaw_rad) > 0.015
+        ):
+            return False
         if (
             max(
                 abs(a - b)

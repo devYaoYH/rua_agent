@@ -34,7 +34,7 @@ agent-smoke:
 	.venv/bin/python -m application.workflow --fixture --offline
 
 agent-listen:
-	.venv/bin/python -m application.workflow $(if $(CAMERA),--camera "$(CAMERA)") $(if $(SURVEY),--survey "$(SURVEY)")
+	.venv/bin/python -m application.workflow $(if $(CAMERA),--camera "$(CAMERA)") $(if $(OVERVIEW_CAMERA),--overview-camera "$(OVERVIEW_CAMERA)") $(if $(SURVEY),--survey "$(SURVEY)")
 
 .PHONY: agent-demo
 agent-demo:

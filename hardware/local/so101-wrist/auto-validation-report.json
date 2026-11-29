@@ -1,0 +1,201 @@
+{
+  "started_utc": "2026-11-29T07:13:08.345625+00:00",
+  "stage": "validation",
+  "events": [
+    {
+      "target": 1,
+      "sample": "validation/0001",
+      "corners": 24,
+      "rms_px": 0.7820982933044434
+    },
+    {
+      "target": 2,
+      "sample": "validation/0002",
+      "corners": 24,
+      "rms_px": 0.8923091888427734
+    },
+    {
+      "target": 3,
+      "sample": "validation/0003",
+      "corners": 24,
+      "rms_px": 0.8795628547668457
+    },
+    {
+      "target": 4,
+      "sample": "validation/0004",
+      "corners": 24,
+      "rms_px": 0.6950439810752869
+    },
+    {
+      "target": 5,
+      "sample": "validation/0005",
+      "corners": 24,
+      "rms_px": 0.7771052718162537
+    },
+    {
+      "target": 6,
+      "sample": "validation/0006",
+      "corners": 24,
+      "rms_px": 0.7960726022720337
+    }
+  ],
+  "saved": 6,
+  "errors": [],
+  "parked_and_disabled": true,
+  "final_state": {
+    "active_command": null,
+    "active_trip": null,
+    "arm": "arm",
+    "base_pose": null,
+    "commanded_joints": null,
+    "controller": "ik",
+    "fault": null,
+    "gripper_opening": 0.24467303453343137,
+    "interlocks": [],
+    "last_command": {
+      "accepted_unix_nano": "1795936435960915000",
+      "checkpoints": [],
+      "command": {
+        "action": "disable",
+        "kind": "control"
+      },
+      "command_id": "6b0bcdca0000005f",
+      "label": "release",
+      "phase": {
+        "achieved": {
+          "joint_error_radians": null,
+          "joint_errors_radians": null,
+          "joints": [
+            -0.07426311624273949,
+            -1.8358300960605716,
+            1.571898057636343,
+            1.2570120345174003,
+            -1.6256970970306253
+          ],
+          "orientation": {
+            "approach": [
+              0.5446,
+              0.0405,
+              -0.8377
+            ],
+            "goal": null,
+            "jaw_yaw_radians": 1.5558054694229395,
+            "jaw_yaw_reference": "world_x",
+            "radians_from_down": 0.577722758771129
+          },
+          "orientation_error_radians": null,
+          "position": [
+            0.1741241026321234,
+            0.010575544193168838,
+            0.0142987263149022
+          ],
+          "position_error_meters": null,
+          "quaternion": [
+            0.6876711401534017,
+            0.6678043383602132,
+            0.2185206487009082,
+            0.18274160653428756
+          ],
+          "sampled_at": 1795936435.992881
+        },
+        "completion": {
+          "detail": null,
+          "finished_unix_nano": "1795936435992881000",
+          "gripper": null,
+          "outcome": "completed"
+        },
+        "kind": "finished"
+      },
+      "trace_context": null
+    },
+    "measured_joint_efforts": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "measured_joint_velocities": [
+      -3.003818486484358e-53,
+      -4.387843221728661e-07,
+      7.894621879372184e-09,
+      4.3395796637003257e-10,
+      3.0607838350471345e-10
+    ],
+    "measured_joints": [
+      -0.07426311624273949,
+      -1.8358300960605716,
+      1.571898057636343,
+      1.2570120345174003,
+      -1.6256970970306253
+    ],
+    "mode": "disabled",
+    "recovery_issue": null,
+    "rest_pose": null,
+    "revision": 0,
+    "sampled_unix_nano": "1795936436050927000",
+    "segment": null,
+    "shoulder_pan_axis_position_meters": [
+      0.0388353,
+      -8.97657e-09,
+      0.0624
+    ],
+    "tool": {
+      "model_points": [
+        [
+          0.0388353,
+          -8.97657e-09,
+          0.0624
+        ],
+        [
+          0.07050687403045999,
+          -0.015972025951630817,
+          0.11659995761678658
+        ],
+        [
+          -0.04514725015553539,
+          -0.02457741493151109,
+          0.114135056143033
+        ],
+        [
+          0.08336955622781086,
+          -0.015015061520590244,
+          0.15434751533505603
+        ],
+        [
+          0.1153021798096476,
+          0.005511097024101911,
+          0.10316349081002596
+        ],
+        [
+          0.1741241026321234,
+          0.010575544193168838,
+          0.0142987263149022
+        ]
+      ],
+      "orientation": {
+        "approach": [
+          0.5446,
+          0.0405,
+          -0.8377
+        ],
+        "goal": null,
+        "jaw_yaw_radians": 1.5558054694229395,
+        "jaw_yaw_reference": "world_x",
+        "radians_from_down": 0.5777227587711291
+      },
+      "position": [
+        0.1741241026321234,
+        0.010575544193168838,
+        0.0142987263149022
+      ],
+      "quaternion": [
+        0.6876711401534017,
+        0.6678043383602132,
+        0.2185206487009082,
+        0.18274160653428756
+      ]
+    }
+  },
+  "finished_utc": "2026-11-29T07:13:56.060926+00:00"
+}

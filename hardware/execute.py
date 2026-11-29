@@ -18,6 +18,7 @@ from hebbian_rua.client.contract.station_api import (
 from application.capture import HARDWARE, arm_feedback, photo
 from application.contracts import (
     Capture,
+    POSE_FRAME_SKEW_S,
     JAW_FRACTION,
     MAX_AGE_S,
     PATH_RAD,
@@ -31,13 +32,15 @@ from application.contracts import (
     calibration,
     digest,
     drift_bounds,
+    save,
     verified_scene,
 )
 from control.sequence import compile_sequence
-from hardware.vision import check_markers, image_change
+from hardware.recording import audit, record as record_frame
+from hardware.vision import check_markers, check_waypoint_pixels, image_change
 
 
-def load_bundle(directory):
+def load_bundle(directory, *, include_waypoints=False):
     manifest = json.loads((directory / "submission.json").read_bytes())
     if manifest.get("bounds") != drift_bounds():
         raise ValueError(
@@ -55,7 +58,22 @@ def load_bundle(directory):
     }
     if "survey.json" in manifest["files"]:
         files.add("survey.json")
-    if manifest["version"] != 1 or set(manifest["files"]) != files:
+    if manifest["version"] == 2:
+        files.update(
+            {
+                "waypoints.json",
+                "trajectory.mp4",
+                "scene.mjb",
+                "scene.jpg",
+                "review.html",
+            }
+        )
+        files.update(
+            set(manifest["files"]).intersection(
+                {"overview.jpg", "stereo.json", "replan-context.json"}
+            )
+        )
+    if manifest["version"] not in (1, 2) or set(manifest["files"]) != files:
         raise ValueError("Incomplete submission")
     blobs = {name: (directory / name).read_bytes() for name in files}
     if any(digest(data) != manifest["files"][name] for name, data in blobs.items()):
@@ -114,7 +132,24 @@ def load_bundle(directory):
             raise ValueError("Invalid or discontinuous simulated trajectory")
         paths.append(samples)
         last = samples[-1, 1:6]
-    return capture, scene, survey, source, paths, blobs["photo.jpg"]
+    waypoints = (
+        json.loads(blobs["waypoints.json"]) if "waypoints.json" in blobs else None
+    )
+    if waypoints is not None:
+        if waypoints["bounds"] != drift_bounds() or len(waypoints["frames"]) < 2:
+            raise ValueError("Invalid visual waypoint reference")
+        for i, (checkpoint, path, target) in enumerate(
+            zip(waypoints["checkpoints"], paths, route.targets_m, strict=True), 1
+        ):
+            if (
+                checkpoint["move"] != i
+                or not np.allclose(checkpoint["q_rad"], path[-1, 1:6])
+                or not np.allclose(checkpoint["target_m"], target)
+                or not np.allclose(checkpoint["tool_m"], path[-1, 6:])
+            ):
+                raise ValueError("Waypoint differs from its simulated endpoint")
+    bundle = capture, scene, survey, source, paths, blobs["photo.jpg"]
+    return (*bundle, waypoints) if include_waypoints else bundle
 
 
 def eligible(capture, scene, survey):
@@ -179,16 +214,30 @@ async def feedback(station, capture, revision=None):
     return arm
 
 
-async def visual(station, capture, survey, baseline, *, initial=False):
+async def visual(
+    station,
+    capture,
+    survey,
+    baseline,
+    *,
+    initial=False,
+    recording=None,
+    planned_check=None,
+):
     async with asyncio.timeout(6 if initial else 1):
         jpg, stamp = await photo(station, capture.camera)
+        if recording or survey.mount == "wrist":
+            arm = await feedback(station, capture)
+        if recording:
+            record_frame(*recording, stamp, arm, jpg)
         if time.time() - stamp > 0.5:
             raise ValueError("Stale camera frame")
         if survey.mount == "wrist":
-            arm = await feedback(station, capture)
-            if abs(int(arm.sampled_unix_nano.root) / 1e9 - stamp) > 0.12:
+            if abs(int(arm.sampled_unix_nano.root) / 1e9 - stamp) > POSE_FRAME_SKEW_S:
                 raise ValueError("Wrist pose and frame timestamps differ")
-            check_markers(jpg, arm, survey.wrist)
+            corners = check_markers(jpg, arm, survey.wrist)
+            if planned_check:
+                planned_check(arm, stamp, corners)
         else:
             image_change(baseline, jpg, survey.watch_roi)
         if initial:
@@ -196,13 +245,50 @@ async def visual(station, capture, survey, baseline, *, initial=False):
     return stamp
 
 
+class ReplanRequired(RuntimeError):
+    """A fresh eligible replan request has been written."""
+
+
+class StopUnconfirmed(RuntimeError):
+    pass
+
+
 async def watched_move(
-    station, lease, compilation, capture, survey, baseline, path, revision
+    station,
+    lease,
+    compilation,
+    capture,
+    survey,
+    baseline,
+    path,
+    revision,
+    recording=None,
+    reference=None,
 ):
+    visual_cursor, last_time = 0, None
+
+    def planned_check(arm, stamp, corners):
+        nonlocal visual_cursor, last_time
+        frames, times, start = reference
+        visual_cursor = on_path(
+            arm, path, visual_cursor, 0.5 if last_time is None else stamp - last_time
+        )
+        last_time = stamp
+        check_waypoint_pixels(
+            corners, survey.wrist, frames, times, start + path[visual_cursor, 0]
+        )
+
     async def watch_vision():
         previous = 0.0
         while True:
-            stamp = await visual(station, capture, survey, baseline)
+            stamp = await visual(
+                station,
+                capture,
+                survey,
+                baseline,
+                recording=recording,
+                planned_check=planned_check if reference else None,
+            )
             if stamp <= previous:
                 raise ValueError("Frozen camera stream")
             previous = stamp
@@ -229,25 +315,43 @@ async def watched_move(
                     if not isinstance(record.phase, ActionSequenceCompleted):
                         raise ValueError(f"RUA stopped: {record.phase}")
                     near(arm, path[-1, 1:6], path[-1, 6:], START_RAD)
-                    await visual(station, capture, survey, baseline)
+                    await visual(
+                        station,
+                        capture,
+                        survey,
+                        baseline,
+                        planned_check=planned_check if reference else None,
+                    )
                     if vision.done():
                         vision.result()
                     return record
                 await asyncio.sleep(0.03)
     except BaseException:
         # Also covers Ctrl-C, indeterminate submission and telemetry timeouts.
-        async with asyncio.timeout(2):
-            result = await station.arm("arm").stop()
-            if not result.completed:
-                raise RuntimeError(f"RUA could not confirm the stop: {result.detail}")
+        try:
+            async with asyncio.timeout(2):
+                result = await station.arm("arm").stop()
+                if not result.completed:
+                    raise RuntimeError(result.detail)
+        except BaseException as stop_error:
+            raise StopUnconfirmed(
+                f"Could not confirm RUA stop: {stop_error}"
+            ) from stop_error
         raise
     finally:
         vision.cancel()
         await asyncio.gather(vision, return_exceptions=True)
 
 
-async def run(directory, mode):
-    capture, scene, survey, source, paths, baseline = load_bundle(directory)
+async def dispatch(directory, mode, bundle):
+    capture, scene, survey, source, paths, baseline, waypoints = bundle
+    if mode == "audit":
+        report = audit(directory, survey, paths, baseline, waypoints)
+        save(directory / "drift-report.json", report)
+        print(json.dumps(report))
+        if report["violations"]:
+            raise ValueError("Offline audit detected drift")
+        return
     if mode == "inspect":
         print(
             f"Verified {len(paths)} simulated moves; source={capture.source}; "
@@ -255,6 +359,9 @@ async def run(directory, mode):
         )
         return
     eligible(capture, scene, survey)
+    frames = waypoints["frames"] if waypoints and survey.mount == "wrist" else []
+    times = [f["time_s"] for f in frames]
+    starts = np.cumsum([0.0] + [p[-1, 0] for p in paths])
     async with StationClient(server=HARDWARE, media_server=HARDWARE) as station:
         async with asyncio.timeout(5):
             compiled = await compile_sequence(station, source)
@@ -311,6 +418,8 @@ async def run(directory, mode):
                         baseline,
                         path,
                         revision,
+                        recording=(directory, index + 1),
+                        reference=(frames, times, starts[index]) if frames else None,
                     )
                     (directory / f"hardware-step-{index + 1}.json").write_text(
                         record.model_dump_json(indent=2)
@@ -331,14 +440,76 @@ async def run(directory, mode):
         print("Physical trajectory completed")
 
 
+async def run(directory, mode):
+    bundle = load_bundle(directory, include_waypoints=True)
+    if (
+        mode in ("execute", "preflight")
+        and (directory / "execution-started.json").exists()
+    ):
+        raise FileExistsError("This trajectory has already been submitted")
+    try:
+        return await dispatch(directory, mode, bundle)
+    except (FileExistsError, asyncio.CancelledError):
+        raise
+    except Exception as exc:
+        capture = bundle[0]
+        if mode in ("execute", "preflight") and capture.source == "station":
+            prior = directory / "hardware-interruption.json"
+            detail = json.loads(prior.read_text()) if prior.exists() else {}
+            request = {
+                "stage": mode,
+                "cause": type(exc).__name__,
+                "detail": str(exc),
+                "ready_for_planning": not isinstance(exc, StopUnconfirmed),
+                "step": detail.get("step"),
+                "time": time.time(),
+                "completed_moves": [
+                    i
+                    for i in range(1, len(bundle[4]) + 1)
+                    if (directory / f"hardware-step-{i}.json").exists()
+                ],
+            }
+            # An unconfirmed stop must survive subsequent failed preflights.
+            path = directory / "replan-request.json"
+            if path.exists() and not json.loads(path.read_bytes()).get(
+                "ready_for_planning"
+            ):
+                request["ready_for_planning"] = False
+            save(path, request)
+            print(f"Replanning request: {path}", flush=True)
+            if request["ready_for_planning"]:
+                raise ReplanRequired(str(exc)) from exc
+        raise
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("mode", choices=["inspect", "preflight", "execute"])
+    parser.add_argument("mode", choices=["inspect", "audit", "preflight", "execute"])
     parser.add_argument("episode", type=Path)
+    parser.add_argument(
+        "--replan-on-drift",
+        action="store_true",
+        help="After stopping, recapture and simulate a new review package",
+    )
     args = parser.parse_args()
+    if args.replan_on_drift and args.mode != "execute":
+        parser.error("--replan-on-drift requires execute")
     try:
         asyncio.run(run(args.episode, args.mode))
-    except (ValueError, RuntimeError, TimeoutError, FileExistsError) as exc:
+    except Exception as exc:
+        if args.replan_on_drift and isinstance(exc, ReplanRequired):
+            path = args.episode / "replan-request.json"
+            if path.is_file() and json.loads(path.read_bytes()).get(
+                "ready_for_planning"
+            ):
+                from application.workflow import configure_replan, episode
+
+                plan = argparse.Namespace(
+                    fixture=False, offline=False, scene_photo=None, reuse_scene=None
+                )
+                configure_replan(plan, args.episode)
+                episode(plan)
+                print("Replacement rehearsal awaits review. Physical execution ended.")
         raise SystemExit(f"{args.mode} stopped: {exc}") from None
 
 

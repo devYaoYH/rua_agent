@@ -86,6 +86,11 @@ class SkillInput(Contract):
 
 # name -> input contract, description, read-only
 TOOLS = {
+    "robotics_calibration": (
+        ControlTarget,
+        "Read accepted wrist intrinsics, distortion and camera-to-tool transform for target=hardware. Includes camera source, resolution and validation residuals. Physical calibration is never applied to simulation; workspace landmarks still require a survey.",
+        True,
+    ),
     "robotics_control_camera": (
         ControlCameraInput,
         "Capture the selected RUA station's overview or wrist camera as a JPEG. Defaults to simulation. The live image is returned as MCP image content.",

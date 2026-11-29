@@ -32,3 +32,14 @@ For a supervised first trial, preview the poses on the physical station from its
 ## Scope of the match
 
 The simulator mirrors five calibrated revolute joints. RUA's fixture models the soft gripper and wrist-camera mount and uses nominal jaw endpoints of 0 and 1.5 rad. Compare both measured jaw endpoints with the MJCF joint and actuator travel before using opening fractions in a grasp experiment. TPU deformation, object friction, payload and servo lag need physical measurements. The fixture caps reported effort below the station trip limit. A camera-guided metric task also needs measured intrinsics and a camera-to-tool transform. [MuJoCo fixture](https://github.com/Hebbian-Robotics/rua/tree/84f219aa6cd8033a4a15bf177cb12044171fc0b6/examples/mujoco_sim)
+
+## Calibrate the wrist camera
+
+Use the [ChArUco wrist-camera guide](wrist-calibration.md) for the photographed
+7×5 / 6×6-code board (confirmed 20 mm squares / estimated 16 mm markers)
+or the original 5×7 / 4×4-code, 30/22 mm board selected explicitly by JSON.
+`python -m hardware.calibrate_wrist` captures
+camera-only intrinsic views and paired RUA tool poses, fits the camera-to-tool
+transform, and exports calibration after independent validation. Capture reads
+feedback without enabling torque or commanding motion; position the arm using
+your existing controller.

@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="panel-token" content="__TOKEN__">
+  <title>RUA · Arm control</title><link rel="stylesheet" href="/panel.css">
+  <link rel="stylesheet" href="/waypoints.css">
+  <script defer src="/panel.js"></script>
+  <script defer src="/waypoints.js"></script>
+</head>
+<body>
+  <header><div><span class="eyebrow">HEBBIAN ROBOTICS / SO-101</span><h1>Arm control</h1></div><button id="stop" class="stop">STOP & HOLD <kbd>Esc</kbd></button></header>
+  <main>
+    <section class="camera card"><div class="section-title"><h2>Wrist camera</h2><span id="camera-status" class="badge">Connecting</span></div><div class="camera-frame"><img id="camera" alt="Live wrist camera feed"><p id="camera-placeholder">Connecting to wrist camera…</p></div><div class="camera-footer"><span>WRIST / USB HD CAMERA</span><span id="camera-detail">Live images · loading</span></div><div class="pose"><span>Tool position <small>from joint feedback</small></span><strong id="tool">—</strong></div></section>
+    <section class="planner card" aria-labelledby="planner-title">
+      <div class="section-title"><div><span class="eyebrow">PLAN BEFORE MOVING</span><h2 id="planner-title">Trajectory pad</h2></div><span class="badge live">Preview only</span></div>
+      <div class="planner-body">
+        <p class="planner-intro">Capture a pose, then use the pad to draft the next waypoint. These controls edit the plan; they do not move the arm.</p>
+        <label class="plan-name">Path name<input id="path-name" maxlength="80" value="New trajectory"></label>
+        <div class="plan-actions"><button id="capture-waypoint">Capture live pose</button><button id="reference-waypoint">Use last-known pose</button></div>
+        <p id="waypoint-feedback" class="hint">Waiting for arm feedback…</p>
+        <div class="pad-heading"><label>Pad step<select id="pad-step"><option value="1">1 mm</option><option value="5" selected>5 mm</option><option value="10">10 mm</option></select></label><div><small>DRAFT TOOL POSITION · WORLD FRAME</small><output id="draft-pose">Capture or load a starting pose</output></div></div>
+        <div class="pad-area"><div class="direction-pad" aria-label="Draft waypoint X and Y controls"><button data-pad-axis="0" data-pad-sign="1" class="pad-forward" aria-label="Increase world X">+X <small>forward</small></button><button data-pad-axis="1" data-pad-sign="1" class="pad-left" aria-label="Increase world Y">+Y <small>left</small></button><span class="pad-center" aria-hidden="true">XY</span><button data-pad-axis="1" data-pad-sign="-1" class="pad-right" aria-label="Decrease world Y">−Y <small>right</small></button><button data-pad-axis="0" data-pad-sign="-1" class="pad-back" aria-label="Decrease world X">−X <small>back</small></button></div><div class="vertical-pad" aria-label="Draft waypoint height controls"><button data-pad-axis="2" data-pad-sign="1">+Z <small>up</small></button><span>HEIGHT</span><button data-pad-axis="2" data-pad-sign="-1">−Z <small>down</small></button></div></div>
+        <p class="hint">Axes follow the robot base, not camera pixels. Drafts preserve the selected tool orientation. Gripper opening is captured as context.</p>
+        <div class="plan-actions"><button id="add-waypoint" class="accent">Add draft waypoint</button><button id="update-waypoint">Update selected</button></div>
+        <div class="waypoint-heading"><h3>Waypoints <span id="waypoint-count">0 / 24</span></h3><button id="clear-waypoints" class="quiet">Clear</button></div>
+        <ol id="waypoint-list" aria-label="Trajectory waypoints"><li class="empty-path">Capture a live pose, use a last-known reference, or import a saved path.</li></ol>
+        <div class="plan-actions preview-actions"><label>Preview speed<select id="path-speed"><option value="1">1° / s</option><option value="3" selected>3° / s</option><option value="5">5° / s</option></select></label><button id="preview-waypoints">Check with RUA</button></div>
+        <p id="path-status" role="status" aria-live="polite">Draft · no waypoint checks yet.</p>
+        <div class="route-plots"><figure><canvas id="path-xy" width="480" height="310" aria-label="Top view of waypoint route: world X and Y"></canvas><figcaption>Top view · X / Y</figcaption></figure><figure><canvas id="path-xz" width="480" height="310" aria-label="Side view of waypoint route: world X and Z"></canvas><figcaption>Side view · X / Z</figcaption></figure></div>
+        <label class="scrub-label">Inspect along route <output id="route-progress">—</output><input id="route-scrub" type="range" min="0" max="1000" value="0" disabled></label>
+        <p class="hint">Lines join waypoint targets for geometric inspection. They are not the timed motor trajectory or a collision check. RUA checks each pose and compiles the route without executing it.</p>
+        <details id="joint-preview" hidden><summary>Projected joint configurations</summary><pre id="path-joints"></pre></details>
+        <div class="plan-actions"><button id="export-waypoints">Export JSON</button><button id="import-waypoints">Import JSON</button><input id="waypoint-file" type="file" accept="application/json,.json" hidden></div>
+        <p class="hint">Draft saved in this browser. Imported paths must be checked again against current robot feedback.</p>
+      </div>
+    </section>
+    <section class="controls card"><div class="section-title"><h2>Live joint jog</h2><span id="mode" class="badge">Connecting</span></div>
+      <p class="intro">One click, one small step. Watch the arm and keep its path clear.</p>
+      <div class="options"><label>Step<select id="step"><option value="1">1°</option><option value="2">2°</option><option value="5">5°</option></select></label><label>Speed<select id="speed"><option value="3">3° / s</option><option value="5" selected>5° / s</option><option value="10">10° / s</option></select></label></div>
+      <div id="joints"></div>
+      <div class="joint gripper"><div><strong>Gripper</strong><small>5% opening per click</small></div><button data-gripper="-0.05" class="motion" aria-label="Close gripper by 5 percent" disabled>Close</button><output id="opening">—</output><button data-gripper="0.05" class="motion" aria-label="Open gripper by 5 percent" disabled>Open</button></div>
+      <button id="enable" class="primary" disabled>Enable & hold current pose</button>
+      <div class="secondary"><button id="release" disabled>Release control · keep holding</button><button id="disable" disabled>Torque off…</button></div>
+      <p id="connection" class="connection">Connecting to local RUA station…</p>
+    </section>
+    <section class="gemini card"><div class="section-title"><h2>Gemini robot planner</h2><span id="gemini-key" class="badge">Checking key</span></div>
+      <div class="gemini-body"><p>Send current camera views and feedback to Gemini. Inspect its scene assessment and proposed action before running one bounded step.</p>
+      <label>Task<textarea id="gemini-task" rows="3" maxlength="2000">Describe the marker, gripper and surrounding workspace. Keep the arm still.</textarea></label>
+      <div class="options"><label>Gemini model<select id="gemini-model"><option value="gemini-robotics-er-2-preview">Robotics ER 2</option><option value="gemini-3.8-flash">3.8 Flash</option></select></label><label>Station cameras<input id="gemini-cameras" value="wrist" placeholder="wrist, overview" aria-label="Station cameras"></label></div>
+      <div class="gemini-actions"><button id="gemini-analyze">Ask Gemini · inspect only</button><button id="gemini-execute" disabled>Run proposed step</button></div>
+      <p id="gemini-status" role="status" aria-live="polite">Uses the server’s API key. No AI Studio sign-in needed.</p>
+      <p class="gemini-note">For motion: enable manual control and keep the workspace clear. If the target or path is cropped, add an overview camera. Stop remains available throughout.</p>
+      <details><summary id="learning-status">Experience memory · loading</summary>
+        <p>Gemini reviews action evidence and retrieves relevant past experiences for the next plan. Reviews are estimates; your correction takes priority.</p>
+        <p>Remembered experiences</p><pre id="learning-history">Loading experience history…</pre>
+        <p>Latest action in this operator session</p>
+        <pre id="learning-latest">No executed experience in this operator session.</pre>
+        <label>Observed result or correction<input id="learning-note" maxlength="1000" placeholder="What actually happened?"></label>
+        <div class="gemini-actions"><button data-verdict="supported_success" disabled>Worked</button><button data-verdict="failure" disabled>Failed</button><button data-verdict="uncertain" disabled>Uncertain</button></div>
+      </details>
+      <pre id="gemini-decision">No Gemini decision yet.</pre></div>
+    </section>
+    <section class="activity card"><div class="section-title"><h2>Operator status</h2><span id="feedback">Waiting for feedback</span></div><p id="notice" role="status" aria-live="polite">Loading station state…</p><p id="error" role="alert" hidden></p><details><summary>Latest station command</summary><pre id="record">No commands sent.</pre></details></section>
+  </main>
+  <footer>Local station · arm 5B7B015191 <span>Stop holds with torque on. Support the arm before turning torque off.</span></footer>
+  <dialog id="support-dialog"><h2>Support the arm first</h2><p>Turning torque off removes motor support. Hold the arm securely or place it in a supported resting position.</p><form method="dialog"><button value="cancel">Cancel</button><button id="confirm-disable" value="confirm" class="danger">Arm is supported · torque off</button></form></dialog>
+</body>
+</html>

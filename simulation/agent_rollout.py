@@ -46,6 +46,10 @@ def build(scene, capture):
         env = Path(tmp) / "world.xml"
         tree.write(env)
         model, data = build_scene({"arm": config}, MujocoSettings(environment=env))
+    return initialize(model, data, capture)
+
+
+def initialize(model, data, capture):
     names = [f"arm_{j}" for j in JOINTS]
     qids = np.array([model.joint(n).qposadr[0] for n in names])
     aids = np.array([model.actuator(n).id for n in names])
@@ -88,11 +92,13 @@ def solve(model, data, qids, limits, target):
     raise Rejected(f"IK failed for {target.tolist()}")
 
 
-def check_contacts(model, data):
+def check_contacts(model, data, allowed_pairs=()):
     floor = model.geom("floor").id
     for contact in data.contact:
         a, b = int(contact.geom1), int(contact.geom2)
         body_a, body_b = model.geom_bodyid[[a, b]]
+        if frozenset((int(body_a), int(body_b))) in allowed_pairs:
+            continue
         # MuJoCo fuses static bodies into world. Only the fixed mount can touch the table.
         if floor in (a, b) and model.body(int(max(body_a, body_b))).name in (
             "world",
@@ -113,7 +119,16 @@ def simulate(prepared, route, capture, out):
     tcp = model.site("arm_gripper_frame").id
     if np.linalg.norm(data.site_xpos[tcp] - capture.tool_m) > TOOL_M:
         raise Rejected("Measured start tool pose differs from model FK")
-    check_contacts(model, data)
+    has_mock = (
+        mj.mj_name2id(model, mj.mjtObj.mjOBJ_BODY, "demo_litter_scoop_litter_scoop")
+        >= 0
+    )
+    allowed_pairs = set()
+    if has_mock and capture.source == "fixture":
+        from simulation.mock_scene import contact_pairs
+
+        allowed_pairs = contact_pairs(model, data)
+    check_contacts(model, data, allowed_pairs)
     dt = model.opt.timestep
     delay = command_delay_seconds(model, "arm")
     frames, steps, traces = [], [], []
@@ -133,7 +148,15 @@ def simulate(prepared, route, capture, out):
             start = data.qpos[qids].copy()
             goal = solve(model, data, qids, limits, np.asarray(target))
             move_s = max(0.5, 1.875 * np.max(np.abs(goal - start)) / SPEED)
-            path = [dict(t=0.0, q=start.tolist(), xyz=data.site_xpos[tcp].tolist())]
+            path = [
+                dict(
+                    **({"state_qpos": data.qpos.tolist()} if has_mock else {}),
+                    jaw_rad=float(data.joint("arm_gripper").qpos[0]),
+                    t=0.0,
+                    q=start.tolist(),
+                    xyz=data.site_xpos[tcp].tolist(),
+                )
+            ]
             if move_s > 55 or data.time + move_s > 90:
                 raise Rejected(
                     "Proposed route exceeds the supported rehearsal duration"
@@ -147,7 +170,7 @@ def simulate(prepared, route, capture, out):
                 )
                 mj.mj_step(model, data)
                 mj.mj_forward(model, data)
-                check_contacts(model, data)
+                check_contacts(model, data, allowed_pairs)
                 if (
                     not np.isfinite(data.qpos).all()
                     or np.any(data.qpos[qids] < limits[:, 0] - 0.005)
@@ -157,6 +180,8 @@ def simulate(prepared, route, capture, out):
                 if i % 8 == 0 or i == ticks:
                     path.append(
                         dict(
+                            **({"state_qpos": data.qpos.tolist()} if has_mock else {}),
+                            jaw_rad=float(data.joint("arm_gripper").qpos[0]),
                             t=t,
                             q=data.qpos[qids].tolist(),
                             xyz=data.site_xpos[tcp].tolist(),

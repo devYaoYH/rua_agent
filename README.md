@@ -137,3 +137,11 @@ Physical jaw endpoints can extend beyond nominal MJCF travel. The agent rollout 
 Credentials, local calibration bundles, generated skills and `hardware/local/` measurements are ignored by Git.
 
 The original station demo remains available through `make setup`, followed by `make station`, `make plant` and `make demo` in separate terminals. `make snapshot` captures its overview and wrist views. The simulator station binds to loopback port 8892. Stop its station terminal after use and let the plant exit.
+
+## Central agent harnesses and tracing
+
+Use the shared MCP or JSON tools with Codex, Claude Code, Antigravity or Pi. The package includes launch instructions, a Pi extension, a hosted function-call adapter and timestamped local trace reviews. [Harness integration guide](integrations/README.md)
+
+## Chat demonstration
+
+Run `make agent-demo` and open http://127.0.0.1:8787 for the hosted Antigravity chat application. It uses the existing scoop and tray meshes, synchronized scene/wrist playback, a staged simulated pickup, trajectory review and monitored mock execution with drift recovery. See [the demo guide](demo/README.md) for the grasp-model assumptions and recorded session artifacts.

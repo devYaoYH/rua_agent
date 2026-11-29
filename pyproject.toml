@@ -5,6 +5,8 @@ requires-python = ">=3.13,<3.14"
 dependencies = [
     "google-genai>=2",
     "hebbian-rua==0.1.11",
+    "imageio-ffmpeg>=0.6,<1",
+    "mcp>=1.25,<2",
     "mujoco==4.0.1",
     "numpy>=2",
     "opencv-python-headless>=4.10,<5",

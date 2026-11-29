@@ -1,0 +1,456 @@
+<mujoco model="litter_scoop">
+  <compiler angle="radian" meshdir="meshes" texturedir="textures" autolimits="true" />
+  <default>
+    <default class="visual">
+      <geom group="2" type="mesh" contype="0" conaffinity="0" density="0" mass="0" />
+    </default>
+    <default class="collision">
+      <geom group="3" type="mesh" contype="1" conaffinity="1" condim="4" friction=".65 .015 .002" solref=".004 1" margin="0" rgba=".25 .75 .45 .45" />
+    </default>
+  </default>
+  <asset>
+    <texture name="plastic_rgb" type="2d" file="plastic.png" colorspace="sRGB" />
+    <material name="plastic" texture="plastic_rgb" roughness=".65" metallic="0" />
+    <mesh name="scoop_raised_rim" file="scoop_raised_rim.obj" inertia="shell" />
+    <mesh name="scoop_long_rib_0_0" file="scoop_long_rib_0_0.obj" inertia="shell" />
+    <mesh name="scoop_long_rib_0_1" file="scoop_long_rib_0_1.obj" inertia="shell" />
+    <mesh name="scoop_long_rib_0_2" file="scoop_long_rib_0_2.obj" inertia="shell" />
+    <mesh name="scoop_long_rib_0_3" file="scoop_long_rib_0_3.obj" inertia="shell" />
+    <mesh name="scoop_long_rib_0_4" file="scoop_long_rib_0_4.obj" inertia="shell" />
+    <mesh name="scoop_long_rib_1_0" file="scoop_long_rib_1_0.obj" inertia="shell" />
+    <mesh name="scoop_long_rib_1_1" file="scoop_long_rib_1_1.obj" inertia="shell" />
+    <mesh name="scoop_long_rib_1_2" file="scoop_long_rib_1_2.obj" inertia="shell" />
+    <mesh name="scoop_long_rib_1_3" file="scoop_long_rib_1_3.obj" inertia="shell" />
+    <mesh name="scoop_long_rib_1_4" file="scoop_long_rib_1_4.obj" inertia="shell" />
+    <mesh name="scoop_long_rib_2_0" file="scoop_long_rib_2_0.obj" inertia="shell" />
+    <mesh name="scoop_long_rib_2_1" file="scoop_long_rib_2_1.obj" inertia="shell" />
+    <mesh name="scoop_long_rib_2_2" file="scoop_long_rib_2_2.obj" inertia="shell" />
+    <mesh name="scoop_long_rib_2_3" file="scoop_long_rib_2_3.obj" inertia="shell" />
+    <mesh name="scoop_long_rib_2_4" file="scoop_long_rib_2_4.obj" inertia="shell" />
+    <mesh name="scoop_long_rib_3_0" file="scoop_long_rib_3_0.obj" inertia="shell" />
+    <mesh name="scoop_long_rib_3_1" file="scoop_long_rib_3_1.obj" inertia="shell" />
+    <mesh name="scoop_long_rib_3_2" file="scoop_long_rib_3_2.obj" inertia="shell" />
+    <mesh name="scoop_long_rib_3_3" file="scoop_long_rib_3_3.obj" inertia="shell" />
+    <mesh name="scoop_long_rib_3_4" file="scoop_long_rib_3_4.obj" inertia="shell" />
+    <mesh name="scoop_long_rib_4_0" file="scoop_long_rib_4_0.obj" inertia="shell" />
+    <mesh name="scoop_long_rib_4_1" file="scoop_long_rib_4_1.obj" inertia="shell" />
+    <mesh name="scoop_long_rib_4_2" file="scoop_long_rib_4_2.obj" inertia="shell" />
+    <mesh name="scoop_long_rib_4_3" file="scoop_long_rib_4_3.obj" inertia="shell" />
+    <mesh name="scoop_long_rib_4_4" file="scoop_long_rib_4_4.obj" inertia="shell" />
+    <mesh name="scoop_long_rib_5_0" file="scoop_long_rib_5_0.obj" inertia="shell" />
+    <mesh name="scoop_long_rib_5_1" file="scoop_long_rib_5_1.obj" inertia="shell" />
+    <mesh name="scoop_long_rib_5_2" file="scoop_long_rib_5_2.obj" inertia="shell" />
+    <mesh name="scoop_long_rib_5_3" file="scoop_long_rib_5_3.obj" inertia="shell" />
+    <mesh name="scoop_long_rib_5_4" file="scoop_long_rib_5_4.obj" inertia="shell" />
+    <mesh name="scoop_long_rib_6_0" file="scoop_long_rib_6_0.obj" inertia="shell" />
+    <mesh name="scoop_long_rib_6_1" file="scoop_long_rib_6_1.obj" inertia="shell" />
+    <mesh name="scoop_long_rib_6_2" file="scoop_long_rib_6_2.obj" inertia="shell" />
+    <mesh name="scoop_long_rib_6_3" file="scoop_long_rib_6_3.obj" inertia="shell" />
+    <mesh name="scoop_long_rib_6_4" file="scoop_long_rib_6_4.obj" inertia="shell" />
+    <mesh name="scoop_long_rib_7_0" file="scoop_long_rib_7_0.obj" inertia="shell" />
+    <mesh name="scoop_long_rib_7_1" file="scoop_long_rib_7_1.obj" inertia="shell" />
+    <mesh name="scoop_long_rib_7_2" file="scoop_long_rib_7_2.obj" inertia="shell" />
+    <mesh name="scoop_long_rib_7_3" file="scoop_long_rib_7_3.obj" inertia="shell" />
+    <mesh name="scoop_long_rib_7_4" file="scoop_long_rib_7_4.obj" inertia="shell" />
+    <mesh name="scoop_cross_rib_1_0" file="scoop_cross_rib_1_0.obj" inertia="shell" />
+    <mesh name="scoop_cross_rib_1_1" file="scoop_cross_rib_1_1.obj" inertia="shell" />
+    <mesh name="scoop_cross_rib_1_2" file="scoop_cross_rib_1_2.obj" inertia="shell" />
+    <mesh name="scoop_cross_rib_1_3" file="scoop_cross_rib_1_3.obj" inertia="shell" />
+    <mesh name="scoop_cross_rib_1_4" file="scoop_cross_rib_1_4.obj" inertia="shell" />
+    <mesh name="scoop_cross_rib_1_5" file="scoop_cross_rib_1_5.obj" inertia="shell" />
+    <mesh name="scoop_cross_rib_1_6" file="scoop_cross_rib_1_6.obj" inertia="shell" />
+    <mesh name="scoop_cross_rib_2_0" file="scoop_cross_rib_2_0.obj" inertia="shell" />
+    <mesh name="scoop_cross_rib_2_1" file="scoop_cross_rib_2_1.obj" inertia="shell" />
+    <mesh name="scoop_cross_rib_2_2" file="scoop_cross_rib_2_2.obj" inertia="shell" />
+    <mesh name="scoop_cross_rib_2_3" file="scoop_cross_rib_2_3.obj" inertia="shell" />
+    <mesh name="scoop_cross_rib_2_4" file="scoop_cross_rib_2_4.obj" inertia="shell" />
+    <mesh name="scoop_cross_rib_2_5" file="scoop_cross_rib_2_5.obj" inertia="shell" />
+    <mesh name="scoop_cross_rib_2_6" file="scoop_cross_rib_2_6.obj" inertia="shell" />
+    <mesh name="scoop_cross_rib_3_0" file="scoop_cross_rib_3_0.obj" inertia="shell" />
+    <mesh name="scoop_cross_rib_3_1" file="scoop_cross_rib_3_1.obj" inertia="shell" />
+    <mesh name="scoop_cross_rib_3_2" file="scoop_cross_rib_3_2.obj" inertia="shell" />
+    <mesh name="scoop_cross_rib_3_3" file="scoop_cross_rib_3_3.obj" inertia="shell" />
+    <mesh name="scoop_cross_rib_3_4" file="scoop_cross_rib_3_4.obj" inertia="shell" />
+    <mesh name="scoop_cross_rib_3_5" file="scoop_cross_rib_3_5.obj" inertia="shell" />
+    <mesh name="scoop_cross_rib_3_6" file="scoop_cross_rib_3_6.obj" inertia="shell" />
+    <mesh name="scoop_cross_rib_4_0" file="scoop_cross_rib_4_0.obj" inertia="shell" />
+    <mesh name="scoop_cross_rib_4_1" file="scoop_cross_rib_4_1.obj" inertia="shell" />
+    <mesh name="scoop_cross_rib_4_2" file="scoop_cross_rib_4_2.obj" inertia="shell" />
+    <mesh name="scoop_cross_rib_4_3" file="scoop_cross_rib_4_3.obj" inertia="shell" />
+    <mesh name="scoop_cross_rib_4_4" file="scoop_cross_rib_4_4.obj" inertia="shell" />
+    <mesh name="scoop_cross_rib_4_5" file="scoop_cross_rib_4_5.obj" inertia="shell" />
+    <mesh name="scoop_cross_rib_4_6" file="scoop_cross_rib_4_6.obj" inertia="shell" />
+    <mesh name="scoop_neck" file="scoop_neck.obj" inertia="shell" />
+    <mesh name="handle_rail_-0.0085" file="handle_rail_-0.0085.obj" inertia="shell" />
+    <mesh name="handle_rail_0.0085" file="handle_rail_0.0085.obj" inertia="shell" />
+    <mesh name="handle_channel_floor" file="handle_channel_floor.obj" inertia="shell" />
+    <mesh name="scoop_hanging_loop" file="scoop_hanging_loop.obj" inertia="shell" />
+    <mesh name="litter_scoop_000_col" file="litter_scoop_000_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_001_col" file="litter_scoop_001_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_002_col" file="litter_scoop_002_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_003_col" file="litter_scoop_003_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_004_col" file="litter_scoop_004_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_005_col" file="litter_scoop_005_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_006_col" file="litter_scoop_006_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_007_col" file="litter_scoop_007_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_008_col" file="litter_scoop_008_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_009_col" file="litter_scoop_009_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_010_col" file="litter_scoop_010_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_011_col" file="litter_scoop_011_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_012_col" file="litter_scoop_012_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_013_col" file="litter_scoop_013_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_014_col" file="litter_scoop_014_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_015_col" file="litter_scoop_015_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_016_col" file="litter_scoop_016_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_017_col" file="litter_scoop_017_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_018_col" file="litter_scoop_018_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_019_col" file="litter_scoop_019_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_020_col" file="litter_scoop_020_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_021_col" file="litter_scoop_021_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_022_col" file="litter_scoop_022_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_023_col" file="litter_scoop_023_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_024_col" file="litter_scoop_024_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_025_col" file="litter_scoop_025_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_026_col" file="litter_scoop_026_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_027_col" file="litter_scoop_027_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_028_col" file="litter_scoop_028_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_029_col" file="litter_scoop_029_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_030_col" file="litter_scoop_030_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_031_col" file="litter_scoop_031_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_032_col" file="litter_scoop_032_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_033_col" file="litter_scoop_033_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_034_col" file="litter_scoop_034_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_035_col" file="litter_scoop_035_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_036_col" file="litter_scoop_036_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_037_col" file="litter_scoop_037_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_038_col" file="litter_scoop_038_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_039_col" file="litter_scoop_039_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_040_col" file="litter_scoop_040_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_041_col" file="litter_scoop_041_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_042_col" file="litter_scoop_042_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_043_col" file="litter_scoop_043_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_044_col" file="litter_scoop_044_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_045_col" file="litter_scoop_045_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_046_col" file="litter_scoop_046_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_047_col" file="litter_scoop_047_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_048_col" file="litter_scoop_048_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_049_col" file="litter_scoop_049_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_050_col" file="litter_scoop_050_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_051_col" file="litter_scoop_051_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_052_col" file="litter_scoop_052_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_053_col" file="litter_scoop_053_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_054_col" file="litter_scoop_054_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_055_col" file="litter_scoop_055_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_056_col" file="litter_scoop_056_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_057_col" file="litter_scoop_057_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_058_col" file="litter_scoop_058_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_059_col" file="litter_scoop_059_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_060_col" file="litter_scoop_060_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_061_col" file="litter_scoop_061_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_062_col" file="litter_scoop_062_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_063_col" file="litter_scoop_063_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_064_col" file="litter_scoop_064_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_065_col" file="litter_scoop_065_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_066_col" file="litter_scoop_066_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_067_col" file="litter_scoop_067_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_068_col" file="litter_scoop_068_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_069_col" file="litter_scoop_069_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_070_col" file="litter_scoop_070_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_071_col" file="litter_scoop_071_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_072_col" file="litter_scoop_072_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_073_col" file="litter_scoop_073_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_074_col" file="litter_scoop_074_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_075_col" file="litter_scoop_075_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_076_col" file="litter_scoop_076_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_077_col" file="litter_scoop_077_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_078_col" file="litter_scoop_078_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_079_col" file="litter_scoop_079_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_080_col" file="litter_scoop_080_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_081_col" file="litter_scoop_081_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_082_col" file="litter_scoop_082_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_083_col" file="litter_scoop_083_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_084_col" file="litter_scoop_084_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_085_col" file="litter_scoop_085_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_086_col" file="litter_scoop_086_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_087_col" file="litter_scoop_087_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_088_col" file="litter_scoop_088_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_089_col" file="litter_scoop_089_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_090_col" file="litter_scoop_090_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_091_col" file="litter_scoop_091_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_092_col" file="litter_scoop_092_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_093_col" file="litter_scoop_093_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_094_col" file="litter_scoop_094_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_095_col" file="litter_scoop_095_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_096_col" file="litter_scoop_096_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_097_col" file="litter_scoop_097_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_098_col" file="litter_scoop_098_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_099_col" file="litter_scoop_099_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_100_col" file="litter_scoop_100_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_101_col" file="litter_scoop_101_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_102_col" file="litter_scoop_102_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_103_col" file="litter_scoop_103_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_104_col" file="litter_scoop_104_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_105_col" file="litter_scoop_105_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_106_col" file="litter_scoop_106_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_107_col" file="litter_scoop_107_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_108_col" file="litter_scoop_108_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_109_col" file="litter_scoop_109_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_110_col" file="litter_scoop_110_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_111_col" file="litter_scoop_111_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_112_col" file="litter_scoop_112_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_113_col" file="litter_scoop_113_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_114_col" file="litter_scoop_114_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_115_col" file="litter_scoop_115_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_116_col" file="litter_scoop_116_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_117_col" file="litter_scoop_117_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_118_col" file="litter_scoop_118_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_119_col" file="litter_scoop_119_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_120_col" file="litter_scoop_120_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_121_col" file="litter_scoop_121_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_122_col" file="litter_scoop_122_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_123_col" file="litter_scoop_123_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_124_col" file="litter_scoop_124_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_125_col" file="litter_scoop_125_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_126_col" file="litter_scoop_126_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_127_col" file="litter_scoop_127_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_128_col" file="litter_scoop_128_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_129_col" file="litter_scoop_129_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_130_col" file="litter_scoop_130_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_131_col" file="litter_scoop_131_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_132_col" file="litter_scoop_132_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_133_col" file="litter_scoop_133_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_134_col" file="litter_scoop_134_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_135_col" file="litter_scoop_135_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_136_col" file="litter_scoop_136_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_137_col" file="litter_scoop_137_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_138_col" file="litter_scoop_138_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_139_col" file="litter_scoop_139_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_140_col" file="litter_scoop_140_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_141_col" file="litter_scoop_141_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_142_col" file="litter_scoop_142_col.obj" maxhullvert="64" />
+    <mesh name="litter_scoop_143_col" file="litter_scoop_143_col.obj" maxhullvert="64" />
+  </asset>
+  <worldbody>
+    <body name="litter_scoop" pos="0 0 0" quat="1 0 0 0">
+      <geom name="scoop_raised_rim" mesh="scoop_raised_rim" material="plastic" class="visual" />
+      <geom name="scoop_long_rib_0_0" mesh="scoop_long_rib_0_0" material="plastic" class="visual" />
+      <geom name="scoop_long_rib_0_1" mesh="scoop_long_rib_0_1" material="plastic" class="visual" />
+      <geom name="scoop_long_rib_0_2" mesh="scoop_long_rib_0_2" material="plastic" class="visual" />
+      <geom name="scoop_long_rib_0_3" mesh="scoop_long_rib_0_3" material="plastic" class="visual" />
+      <geom name="scoop_long_rib_0_4" mesh="scoop_long_rib_0_4" material="plastic" class="visual" />
+      <geom name="scoop_long_rib_1_0" mesh="scoop_long_rib_1_0" material="plastic" class="visual" />
+      <geom name="scoop_long_rib_1_1" mesh="scoop_long_rib_1_1" material="plastic" class="visual" />
+      <geom name="scoop_long_rib_1_2" mesh="scoop_long_rib_1_2" material="plastic" class="visual" />
+      <geom name="scoop_long_rib_1_3" mesh="scoop_long_rib_1_3" material="plastic" class="visual" />
+      <geom name="scoop_long_rib_1_4" mesh="scoop_long_rib_1_4" material="plastic" class="visual" />
+      <geom name="scoop_long_rib_2_0" mesh="scoop_long_rib_2_0" material="plastic" class="visual" />
+      <geom name="scoop_long_rib_2_1" mesh="scoop_long_rib_2_1" material="plastic" class="visual" />
+      <geom name="scoop_long_rib_2_2" mesh="scoop_long_rib_2_2" material="plastic" class="visual" />
+      <geom name="scoop_long_rib_2_3" mesh="scoop_long_rib_2_3" material="plastic" class="visual" />
+      <geom name="scoop_long_rib_2_4" mesh="scoop_long_rib_2_4" material="plastic" class="visual" />
+      <geom name="scoop_long_rib_3_0" mesh="scoop_long_rib_3_0" material="plastic" class="visual" />
+      <geom name="scoop_long_rib_3_1" mesh="scoop_long_rib_3_1" material="plastic" class="visual" />
+      <geom name="scoop_long_rib_3_2" mesh="scoop_long_rib_3_2" material="plastic" class="visual" />
+      <geom name="scoop_long_rib_3_3" mesh="scoop_long_rib_3_3" material="plastic" class="visual" />
+      <geom name="scoop_long_rib_3_4" mesh="scoop_long_rib_3_4" material="plastic" class="visual" />
+      <geom name="scoop_long_rib_4_0" mesh="scoop_long_rib_4_0" material="plastic" class="visual" />
+      <geom name="scoop_long_rib_4_1" mesh="scoop_long_rib_4_1" material="plastic" class="visual" />
+      <geom name="scoop_long_rib_4_2" mesh="scoop_long_rib_4_2" material="plastic" class="visual" />
+      <geom name="scoop_long_rib_4_3" mesh="scoop_long_rib_4_3" material="plastic" class="visual" />
+      <geom name="scoop_long_rib_4_4" mesh="scoop_long_rib_4_4" material="plastic" class="visual" />
+      <geom name="scoop_long_rib_5_0" mesh="scoop_long_rib_5_0" material="plastic" class="visual" />
+      <geom name="scoop_long_rib_5_1" mesh="scoop_long_rib_5_1" material="plastic" class="visual" />
+      <geom name="scoop_long_rib_5_2" mesh="scoop_long_rib_5_2" material="plastic" class="visual" />
+      <geom name="scoop_long_rib_5_3" mesh="scoop_long_rib_5_3" material="plastic" class="visual" />
+      <geom name="scoop_long_rib_5_4" mesh="scoop_long_rib_5_4" material="plastic" class="visual" />
+      <geom name="scoop_long_rib_6_0" mesh="scoop_long_rib_6_0" material="plastic" class="visual" />
+      <geom name="scoop_long_rib_6_1" mesh="scoop_long_rib_6_1" material="plastic" class="visual" />
+      <geom name="scoop_long_rib_6_2" mesh="scoop_long_rib_6_2" material="plastic" class="visual" />
+      <geom name="scoop_long_rib_6_3" mesh="scoop_long_rib_6_3" material="plastic" class="visual" />
+      <geom name="scoop_long_rib_6_4" mesh="scoop_long_rib_6_4" material="plastic" class="visual" />
+      <geom name="scoop_long_rib_7_0" mesh="scoop_long_rib_7_0" material="plastic" class="visual" />
+      <geom name="scoop_long_rib_7_1" mesh="scoop_long_rib_7_1" material="plastic" class="visual" />
+      <geom name="scoop_long_rib_7_2" mesh="scoop_long_rib_7_2" material="plastic" class="visual" />
+      <geom name="scoop_long_rib_7_3" mesh="scoop_long_rib_7_3" material="plastic" class="visual" />
+      <geom name="scoop_long_rib_7_4" mesh="scoop_long_rib_7_4" material="plastic" class="visual" />
+      <geom name="scoop_cross_rib_1_0" mesh="scoop_cross_rib_1_0" material="plastic" class="visual" />
+      <geom name="scoop_cross_rib_1_1" mesh="scoop_cross_rib_1_1" material="plastic" class="visual" />
+      <geom name="scoop_cross_rib_1_2" mesh="scoop_cross_rib_1_2" material="plastic" class="visual" />
+      <geom name="scoop_cross_rib_1_3" mesh="scoop_cross_rib_1_3" material="plastic" class="visual" />
+      <geom name="scoop_cross_rib_1_4" mesh="scoop_cross_rib_1_4" material="plastic" class="visual" />
+      <geom name="scoop_cross_rib_1_5" mesh="scoop_cross_rib_1_5" material="plastic" class="visual" />
+      <geom name="scoop_cross_rib_1_6" mesh="scoop_cross_rib_1_6" material="plastic" class="visual" />
+      <geom name="scoop_cross_rib_2_0" mesh="scoop_cross_rib_2_0" material="plastic" class="visual" />
+      <geom name="scoop_cross_rib_2_1" mesh="scoop_cross_rib_2_1" material="plastic" class="visual" />
+      <geom name="scoop_cross_rib_2_2" mesh="scoop_cross_rib_2_2" material="plastic" class="visual" />
+      <geom name="scoop_cross_rib_2_3" mesh="scoop_cross_rib_2_3" material="plastic" class="visual" />
+      <geom name="scoop_cross_rib_2_4" mesh="scoop_cross_rib_2_4" material="plastic" class="visual" />
+      <geom name="scoop_cross_rib_2_5" mesh="scoop_cross_rib_2_5" material="plastic" class="visual" />
+      <geom name="scoop_cross_rib_2_6" mesh="scoop_cross_rib_2_6" material="plastic" class="visual" />
+      <geom name="scoop_cross_rib_3_0" mesh="scoop_cross_rib_3_0" material="plastic" class="visual" />
+      <geom name="scoop_cross_rib_3_1" mesh="scoop_cross_rib_3_1" material="plastic" class="visual" />
+      <geom name="scoop_cross_rib_3_2" mesh="scoop_cross_rib_3_2" material="plastic" class="visual" />
+      <geom name="scoop_cross_rib_3_3" mesh="scoop_cross_rib_3_3" material="plastic" class="visual" />
+      <geom name="scoop_cross_rib_3_4" mesh="scoop_cross_rib_3_4" material="plastic" class="visual" />
+      <geom name="scoop_cross_rib_3_5" mesh="scoop_cross_rib_3_5" material="plastic" class="visual" />
+      <geom name="scoop_cross_rib_3_6" mesh="scoop_cross_rib_3_6" material="plastic" class="visual" />
+      <geom name="scoop_cross_rib_4_0" mesh="scoop_cross_rib_4_0" material="plastic" class="visual" />
+      <geom name="scoop_cross_rib_4_1" mesh="scoop_cross_rib_4_1" material="plastic" class="visual" />
+      <geom name="scoop_cross_rib_4_2" mesh="scoop_cross_rib_4_2" material="plastic" class="visual" />
+      <geom name="scoop_cross_rib_4_3" mesh="scoop_cross_rib_4_3" material="plastic" class="visual" />
+      <geom name="scoop_cross_rib_4_4" mesh="scoop_cross_rib_4_4" material="plastic" class="visual" />
+      <geom name="scoop_cross_rib_4_5" mesh="scoop_cross_rib_4_5" material="plastic" class="visual" />
+      <geom name="scoop_cross_rib_4_6" mesh="scoop_cross_rib_4_6" material="plastic" class="visual" />
+      <geom name="scoop_neck" mesh="scoop_neck" material="plastic" class="visual" />
+      <geom name="handle_rail_-0.0085" mesh="handle_rail_-0.0085" material="plastic" class="visual" />
+      <geom name="handle_rail_0.0085" mesh="handle_rail_0.0085" material="plastic" class="visual" />
+      <geom name="handle_channel_floor" mesh="handle_channel_floor" material="plastic" class="visual" />
+      <geom name="scoop_hanging_loop" mesh="scoop_hanging_loop" material="plastic" class="visual" />
+      <geom name="litter_scoop_000_col" mesh="litter_scoop_000_col" class="collision" mass="0.00014955753117067508" />
+      <geom name="litter_scoop_001_col" mesh="litter_scoop_001_col" class="collision" mass="0.00013778952966796154" />
+      <geom name="litter_scoop_002_col" mesh="litter_scoop_002_col" class="collision" mass="0.0001267684993999901" />
+      <geom name="litter_scoop_003_col" mesh="litter_scoop_003_col" class="collision" mass="0.00011716551628384419" />
+      <geom name="litter_scoop_004_col" mesh="litter_scoop_004_col" class="collision" mass="0.0001095841712484052" />
+      <geom name="litter_scoop_005_col" mesh="litter_scoop_005_col" class="collision" mass="0.00010446825426703298" />
+      <geom name="litter_scoop_006_col" mesh="litter_scoop_006_col" class="collision" mass="0.00010235715071036771" />
+      <geom name="litter_scoop_007_col" mesh="litter_scoop_007_col" class="collision" mass="0.00010362030730510548" />
+      <geom name="litter_scoop_008_col" mesh="litter_scoop_008_col" class="collision" mass="0.00353122933913698" />
+      <geom name="litter_scoop_009_col" mesh="litter_scoop_009_col" class="collision" mass="0.000103620307305106" />
+      <geom name="litter_scoop_010_col" mesh="litter_scoop_010_col" class="collision" mass="0.00010235715071036791" />
+      <geom name="litter_scoop_011_col" mesh="litter_scoop_011_col" class="collision" mass="0.00010446707039434507" />
+      <geom name="litter_scoop_012_col" mesh="litter_scoop_012_col" class="collision" mass="0.00010957735765999068" />
+      <geom name="litter_scoop_013_col" mesh="litter_scoop_013_col" class="collision" mass="0.00011718748421722296" />
+      <geom name="litter_scoop_014_col" mesh="litter_scoop_014_col" class="collision" mass="0.00012676849939999147" />
+      <geom name="litter_scoop_015_col" mesh="litter_scoop_015_col" class="collision" mass="0.000137789529667962" />
+      <geom name="litter_scoop_016_col" mesh="litter_scoop_016_col" class="collision" mass="0.00014955753117067524" />
+      <geom name="litter_scoop_017_col" mesh="litter_scoop_017_col" class="collision" mass="0.003351866815262756" />
+      <geom name="litter_scoop_018_col" mesh="litter_scoop_018_col" class="collision" mass="0.00014955753117067524" />
+      <geom name="litter_scoop_019_col" mesh="litter_scoop_019_col" class="collision" mass="0.000137789529667962" />
+      <geom name="litter_scoop_020_col" mesh="litter_scoop_020_col" class="collision" mass="0.00012676849939999147" />
+      <geom name="litter_scoop_021_col" mesh="litter_scoop_021_col" class="collision" mass="0.00011718748421722299" />
+      <geom name="litter_scoop_022_col" mesh="litter_scoop_022_col" class="collision" mass="0.00010957735765999064" />
+      <geom name="litter_scoop_023_col" mesh="litter_scoop_023_col" class="collision" mass="0.00010446707039434504" />
+      <geom name="litter_scoop_024_col" mesh="litter_scoop_024_col" class="collision" mass="0.00010235715071036791" />
+      <geom name="litter_scoop_025_col" mesh="litter_scoop_025_col" class="collision" mass="0.0001036203073051061" />
+      <geom name="litter_scoop_026_col" mesh="litter_scoop_026_col" class="collision" mass="0.00353122933913698" />
+      <geom name="litter_scoop_027_col" mesh="litter_scoop_027_col" class="collision" mass="0.00010362030730510666" />
+      <geom name="litter_scoop_028_col" mesh="litter_scoop_028_col" class="collision" mass="0.00010235715071036817" />
+      <geom name="litter_scoop_029_col" mesh="litter_scoop_029_col" class="collision" mass="0.0001044682542670336" />
+      <geom name="litter_scoop_030_col" mesh="litter_scoop_030_col" class="collision" mass="0.00010958417124840497" />
+      <geom name="litter_scoop_031_col" mesh="litter_scoop_031_col" class="collision" mass="0.00011716551628384436" />
+      <geom name="litter_scoop_032_col" mesh="litter_scoop_032_col" class="collision" mass="0.00012676849939999174" />
+      <geom name="litter_scoop_033_col" mesh="litter_scoop_033_col" class="collision" mass="0.00013778952966796276" />
+      <geom name="litter_scoop_034_col" mesh="litter_scoop_034_col" class="collision" mass="0.00014955753117067548" />
+      <geom name="litter_scoop_035_col" mesh="litter_scoop_035_col" class="collision" mass="0.0033518668152627403" />
+      <geom name="litter_scoop_036_col" mesh="litter_scoop_036_col" class="collision" mass="5.858529597924454e-05" />
+      <geom name="litter_scoop_037_col" mesh="litter_scoop_037_col" class="collision" mass="5.842713980763703e-05" />
+      <geom name="litter_scoop_038_col" mesh="litter_scoop_038_col" class="collision" mass="5.807166052068787e-05" />
+      <geom name="litter_scoop_039_col" mesh="litter_scoop_039_col" class="collision" mass="5.759073018619826e-05" />
+      <geom name="litter_scoop_040_col" mesh="litter_scoop_040_col" class="collision" mass="5.696533956959457e-05" />
+      <geom name="litter_scoop_041_col" mesh="litter_scoop_041_col" class="collision" mass="5.621363984972075e-05" />
+      <geom name="litter_scoop_042_col" mesh="litter_scoop_042_col" class="collision" mass="5.540579358335833e-05" />
+      <geom name="litter_scoop_043_col" mesh="litter_scoop_043_col" class="collision" mass="5.452273213206817e-05" />
+      <geom name="litter_scoop_044_col" mesh="litter_scoop_044_col" class="collision" mass="0.0004950321503463048" />
+      <geom name="litter_scoop_045_col" mesh="litter_scoop_045_col" class="collision" mass="5.452273213206969e-05" />
+      <geom name="litter_scoop_046_col" mesh="litter_scoop_046_col" class="collision" mass="5.5405793583356387e-05" />
+      <geom name="litter_scoop_047_col" mesh="litter_scoop_047_col" class="collision" mass="5.6213639849722683e-05" />
+      <geom name="litter_scoop_048_col" mesh="litter_scoop_048_col" class="collision" mass="5.696533956959301e-05" />
+      <geom name="litter_scoop_049_col" mesh="litter_scoop_049_col" class="collision" mass="5.759073018619795e-05" />
+      <geom name="litter_scoop_050_col" mesh="litter_scoop_050_col" class="collision" mass="5.807166052068803e-05" />
+      <geom name="litter_scoop_051_col" mesh="litter_scoop_051_col" class="collision" mass="5.842713980763696e-05" />
+      <geom name="litter_scoop_052_col" mesh="litter_scoop_052_col" class="collision" mass="5.858529597924463e-05" />
+      <geom name="litter_scoop_053_col" mesh="litter_scoop_053_col" class="collision" mass="8.580557272669324e-05" />
+      <geom name="litter_scoop_054_col" mesh="litter_scoop_054_col" class="collision" mass="5.858529597924471e-05" />
+      <geom name="litter_scoop_055_col" mesh="litter_scoop_055_col" class="collision" mass="5.842713980763827e-05" />
+      <geom name="litter_scoop_056_col" mesh="litter_scoop_056_col" class="collision" mass="5.807166052068819e-05" />
+      <geom name="litter_scoop_057_col" mesh="litter_scoop_057_col" class="collision" mass="5.759073018619795e-05" />
+      <geom name="litter_scoop_058_col" mesh="litter_scoop_058_col" class="collision" mass="5.696533956959305e-05" />
+      <geom name="litter_scoop_059_col" mesh="litter_scoop_059_col" class="collision" mass="5.6213639849722494e-05" />
+      <geom name="litter_scoop_060_col" mesh="litter_scoop_060_col" class="collision" mass="5.5405793583355235e-05" />
+      <geom name="litter_scoop_061_col" mesh="litter_scoop_061_col" class="collision" mass="5.452273213207097e-05" />
+      <geom name="litter_scoop_062_col" mesh="litter_scoop_062_col" class="collision" mass="0.0004950321503463048" />
+      <geom name="litter_scoop_063_col" mesh="litter_scoop_063_col" class="collision" mass="5.4522732132068896e-05" />
+      <geom name="litter_scoop_064_col" mesh="litter_scoop_064_col" class="collision" mass="5.5405793583358955e-05" />
+      <geom name="litter_scoop_065_col" mesh="litter_scoop_065_col" class="collision" mass="5.6213639849720806e-05" />
+      <geom name="litter_scoop_066_col" mesh="litter_scoop_066_col" class="collision" mass="5.6965339569594646e-05" />
+      <geom name="litter_scoop_067_col" mesh="litter_scoop_067_col" class="collision" mass="5.759073018619826e-05" />
+      <geom name="litter_scoop_068_col" mesh="litter_scoop_068_col" class="collision" mass="5.807166052068772e-05" />
+      <geom name="litter_scoop_069_col" mesh="litter_scoop_069_col" class="collision" mass="5.842713980763719e-05" />
+      <geom name="litter_scoop_070_col" mesh="litter_scoop_070_col" class="collision" mass="5.858529597924439e-05" />
+      <geom name="litter_scoop_071_col" mesh="litter_scoop_071_col" class="collision" mass="8.580557272669294e-05" />
+      <geom name="litter_scoop_072_col" mesh="litter_scoop_072_col" class="collision" mass="0.0001811592622729881" />
+      <geom name="litter_scoop_073_col" mesh="litter_scoop_073_col" class="collision" mass="0.00018150785400235166" />
+      <geom name="litter_scoop_074_col" mesh="litter_scoop_074_col" class="collision" mass="0.00018152499272714272" />
+      <geom name="litter_scoop_075_col" mesh="litter_scoop_075_col" class="collision" mass="0.00018150788969160296" />
+      <geom name="litter_scoop_076_col" mesh="litter_scoop_076_col" class="collision" mass="0.00018151425330789394" />
+      <geom name="litter_scoop_077_col" mesh="litter_scoop_077_col" class="collision" mass="0.00020034762484336176" />
+      <geom name="litter_scoop_078_col" mesh="litter_scoop_078_col" class="collision" mass="0.00020035975336316032" />
+      <geom name="litter_scoop_079_col" mesh="litter_scoop_079_col" class="collision" mass="0.00020035861621362365" />
+      <geom name="litter_scoop_080_col" mesh="litter_scoop_080_col" class="collision" mass="0.0002003597533631604" />
+      <geom name="litter_scoop_081_col" mesh="litter_scoop_081_col" class="collision" mass="0.00019959329271907557" />
+      <geom name="litter_scoop_082_col" mesh="litter_scoop_082_col" class="collision" mass="0.00020035726245433628" />
+      <geom name="litter_scoop_083_col" mesh="litter_scoop_083_col" class="collision" mass="0.00020036316543917804" />
+      <geom name="litter_scoop_084_col" mesh="litter_scoop_084_col" class="collision" mass="0.0002003625500685622" />
+      <geom name="litter_scoop_085_col" mesh="litter_scoop_085_col" class="collision" mass="0.000200363170521508" />
+      <geom name="litter_scoop_086_col" mesh="litter_scoop_086_col" class="collision" mass="0.00019997998289938073" />
+      <geom name="litter_scoop_087_col" mesh="litter_scoop_087_col" class="collision" mass="0.00020035726245433625" />
+      <geom name="litter_scoop_088_col" mesh="litter_scoop_088_col" class="collision" mass="0.00020036548563341525" />
+      <geom name="litter_scoop_089_col" mesh="litter_scoop_089_col" class="collision" mass="0.00020036255006856217" />
+      <geom name="litter_scoop_090_col" mesh="litter_scoop_090_col" class="collision" mass="0.0002003643726031284" />
+      <geom name="litter_scoop_091_col" mesh="litter_scoop_091_col" class="collision" mass="0.0002003563485408312" />
+      <geom name="litter_scoop_092_col" mesh="litter_scoop_092_col" class="collision" mass="0.0002003572624141836" />
+      <geom name="litter_scoop_093_col" mesh="litter_scoop_093_col" class="collision" mass="0.00020036548563341522" />
+      <geom name="litter_scoop_094_col" mesh="litter_scoop_094_col" class="collision" mass="0.00020036255006856214" />
+      <geom name="litter_scoop_095_col" mesh="litter_scoop_095_col" class="collision" mass="0.00020036436752079838" />
+      <geom name="litter_scoop_096_col" mesh="litter_scoop_096_col" class="collision" mass="0.00020035634440804609" />
+      <geom name="litter_scoop_097_col" mesh="litter_scoop_097_col" class="collision" mass="0.0002003572624141837" />
+      <geom name="litter_scoop_098_col" mesh="litter_scoop_098_col" class="collision" mass="0.00020036317052150824" />
+      <geom name="litter_scoop_099_col" mesh="litter_scoop_099_col" class="collision" mass="0.00020036255006856217" />
+      <geom name="litter_scoop_100_col" mesh="litter_scoop_100_col" class="collision" mass="0.0002003631654391779" />
+      <geom name="litter_scoop_101_col" mesh="litter_scoop_101_col" class="collision" mass="0.00019997981787582965" />
+      <geom name="litter_scoop_102_col" mesh="litter_scoop_102_col" class="collision" mass="0.00020034762487288035" />
+      <geom name="litter_scoop_103_col" mesh="litter_scoop_103_col" class="collision" mass="0.0002003597533631603" />
+      <geom name="litter_scoop_104_col" mesh="litter_scoop_104_col" class="collision" mass="0.00020035861621362365" />
+      <geom name="litter_scoop_105_col" mesh="litter_scoop_105_col" class="collision" mass="0.0002003597533631604" />
+      <geom name="litter_scoop_106_col" mesh="litter_scoop_106_col" class="collision" mass="0.00019959328314607044" />
+      <geom name="litter_scoop_107_col" mesh="litter_scoop_107_col" class="collision" mass="0.0001811592622729881" />
+      <geom name="litter_scoop_108_col" mesh="litter_scoop_108_col" class="collision" mass="0.00018150785400235166" />
+      <geom name="litter_scoop_109_col" mesh="litter_scoop_109_col" class="collision" mass="0.00018152499272714272" />
+      <geom name="litter_scoop_110_col" mesh="litter_scoop_110_col" class="collision" mass="0.000181507889691603" />
+      <geom name="litter_scoop_111_col" mesh="litter_scoop_111_col" class="collision" mass="0.00018151425330789394" />
+      <geom name="litter_scoop_112_col" mesh="litter_scoop_112_col" class="collision" mass="0.0001013527381385792" />
+      <geom name="litter_scoop_113_col" mesh="litter_scoop_113_col" class="collision" mass="0.00010150246639057703" />
+      <geom name="litter_scoop_114_col" mesh="litter_scoop_114_col" class="collision" mass="0.00010170576486061136" />
+      <geom name="litter_scoop_115_col" mesh="litter_scoop_115_col" class="collision" mass="0.00010250153598099342" />
+      <geom name="litter_scoop_116_col" mesh="litter_scoop_116_col" class="collision" mass="0.00010190411737880908" />
+      <geom name="litter_scoop_117_col" mesh="litter_scoop_117_col" class="collision" mass="0.00010155529263084557" />
+      <geom name="litter_scoop_118_col" mesh="litter_scoop_118_col" class="collision" mass="0.00010130908195068552" />
+      <geom name="litter_scoop_119_col" mesh="litter_scoop_119_col" class="collision" mass="0.00010092594412035839" />
+      <geom name="litter_scoop_120_col" mesh="litter_scoop_120_col" class="collision" mass="0.00010150246639057716" />
+      <geom name="litter_scoop_121_col" mesh="litter_scoop_121_col" class="collision" mass="0.00010190411737880907" />
+      <geom name="litter_scoop_122_col" mesh="litter_scoop_122_col" class="collision" mass="0.00010250153598099347" />
+      <geom name="litter_scoop_123_col" mesh="litter_scoop_123_col" class="collision" mass="0.0001017095479696423" />
+      <geom name="litter_scoop_124_col" mesh="litter_scoop_124_col" class="collision" mass="0.00010156350714301202" />
+      <geom name="litter_scoop_125_col" mesh="litter_scoop_125_col" class="collision" mass="0.0001009259441203585" />
+      <geom name="litter_scoop_126_col" mesh="litter_scoop_126_col" class="collision" mass="0.0001009259441203582" />
+      <geom name="litter_scoop_127_col" mesh="litter_scoop_127_col" class="collision" mass="0.00010119429897157508" />
+      <geom name="litter_scoop_128_col" mesh="litter_scoop_128_col" class="collision" mass="0.00010190411737881064" />
+      <geom name="litter_scoop_129_col" mesh="litter_scoop_129_col" class="collision" mass="0.00010250153598099354" />
+      <geom name="litter_scoop_130_col" mesh="litter_scoop_130_col" class="collision" mass="0.00010170954796964218" />
+      <geom name="litter_scoop_131_col" mesh="litter_scoop_131_col" class="collision" mass="0.000101563507143012" />
+      <geom name="litter_scoop_132_col" mesh="litter_scoop_132_col" class="collision" mass="0.0001009259441203591" />
+      <geom name="litter_scoop_133_col" mesh="litter_scoop_133_col" class="collision" mass="0.00010135273813857991" />
+      <geom name="litter_scoop_134_col" mesh="litter_scoop_134_col" class="collision" mass="0.00010119429897157644" />
+      <geom name="litter_scoop_135_col" mesh="litter_scoop_135_col" class="collision" mass="0.00010170576486061125" />
+      <geom name="litter_scoop_136_col" mesh="litter_scoop_136_col" class="collision" mass="0.00010250153598099453" />
+      <geom name="litter_scoop_137_col" mesh="litter_scoop_137_col" class="collision" mass="0.00010190411737880938" />
+      <geom name="litter_scoop_138_col" mesh="litter_scoop_138_col" class="collision" mass="0.00010155529263084688" />
+      <geom name="litter_scoop_139_col" mesh="litter_scoop_139_col" class="collision" mass="0.00010130908195068718" />
+      <geom name="litter_scoop_140_col" mesh="litter_scoop_140_col" class="collision" mass="0.006408665196003656" />
+      <geom name="litter_scoop_141_col" mesh="litter_scoop_141_col" class="collision" mass="0.005839550826665275" />
+      <geom name="litter_scoop_142_col" mesh="litter_scoop_142_col" class="collision" mass="0.005839550826665277" />
+      <geom name="litter_scoop_143_col" mesh="litter_scoop_143_col" class="collision" mass="0.005687921799503741" />
+      <site name="litter_scoop_reference" group="4" pos="0 0 .015" size=".002" rgba="1 .4 .1 .4" />
+    </body>
+  </worldbody>
+</mujoco>

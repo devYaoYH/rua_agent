@@ -1,0 +1,96 @@
+<mujoco model="litter_tray">
+  <compiler angle="radian" meshdir="meshes" texturedir="textures" autolimits="true" />
+  <default>
+    <default class="visual">
+      <geom group="2" type="mesh" contype="0" conaffinity="0" density="0" mass="0" />
+    </default>
+    <default class="collision">
+      <geom group="3" type="mesh" contype="1" conaffinity="1" condim="4" friction=".65 .015 .002" solref=".004 1" margin="0" rgba=".25 .75 .45 .45" />
+    </default>
+  </default>
+  <asset>
+    <texture name="plastic_rgb" type="2d" file="plastic.png" colorspace="sRGB" />
+    <material name="plastic" texture="plastic_rgb" roughness=".65" metallic="0" />
+    <mesh name="tray_shell" file="tray_shell.obj" inertia="shell" />
+    <mesh name="litter_tray_000_col" file="litter_tray_000_col.obj" maxhullvert="64" />
+    <mesh name="litter_tray_001_col" file="litter_tray_001_col.obj" maxhullvert="64" />
+    <mesh name="litter_tray_002_col" file="litter_tray_002_col.obj" maxhullvert="64" />
+    <mesh name="litter_tray_003_col" file="litter_tray_003_col.obj" maxhullvert="64" />
+    <mesh name="litter_tray_004_col" file="litter_tray_004_col.obj" maxhullvert="64" />
+    <mesh name="litter_tray_005_col" file="litter_tray_005_col.obj" maxhullvert="64" />
+    <mesh name="litter_tray_006_col" file="litter_tray_006_col.obj" maxhullvert="64" />
+    <mesh name="litter_tray_007_col" file="litter_tray_007_col.obj" maxhullvert="64" />
+    <mesh name="litter_tray_008_col" file="litter_tray_008_col.obj" maxhullvert="64" />
+    <mesh name="litter_tray_009_col" file="litter_tray_009_col.obj" maxhullvert="64" />
+    <mesh name="litter_tray_010_col" file="litter_tray_010_col.obj" maxhullvert="64" />
+    <mesh name="litter_tray_011_col" file="litter_tray_011_col.obj" maxhullvert="64" />
+    <mesh name="litter_tray_012_col" file="litter_tray_012_col.obj" maxhullvert="64" />
+    <mesh name="litter_tray_013_col" file="litter_tray_013_col.obj" maxhullvert="64" />
+    <mesh name="litter_tray_014_col" file="litter_tray_014_col.obj" maxhullvert="64" />
+    <mesh name="litter_tray_015_col" file="litter_tray_015_col.obj" maxhullvert="64" />
+    <mesh name="litter_tray_016_col" file="litter_tray_016_col.obj" maxhullvert="64" />
+    <mesh name="litter_tray_017_col" file="litter_tray_017_col.obj" maxhullvert="64" />
+    <mesh name="litter_tray_018_col" file="litter_tray_018_col.obj" maxhullvert="64" />
+    <mesh name="litter_tray_019_col" file="litter_tray_019_col.obj" maxhullvert="64" />
+    <mesh name="litter_tray_020_col" file="litter_tray_020_col.obj" maxhullvert="64" />
+    <mesh name="litter_tray_021_col" file="litter_tray_021_col.obj" maxhullvert="64" />
+    <mesh name="litter_tray_022_col" file="litter_tray_022_col.obj" maxhullvert="64" />
+    <mesh name="litter_tray_023_col" file="litter_tray_023_col.obj" maxhullvert="64" />
+    <mesh name="litter_tray_024_col" file="litter_tray_024_col.obj" maxhullvert="64" />
+    <mesh name="litter_tray_025_col" file="litter_tray_025_col.obj" maxhullvert="64" />
+    <mesh name="litter_tray_026_col" file="litter_tray_026_col.obj" maxhullvert="64" />
+    <mesh name="litter_tray_027_col" file="litter_tray_027_col.obj" maxhullvert="64" />
+    <mesh name="litter_tray_028_col" file="litter_tray_028_col.obj" maxhullvert="64" />
+    <mesh name="litter_tray_029_col" file="litter_tray_029_col.obj" maxhullvert="64" />
+    <mesh name="litter_tray_030_col" file="litter_tray_030_col.obj" maxhullvert="64" />
+    <mesh name="litter_tray_031_col" file="litter_tray_031_col.obj" maxhullvert="64" />
+    <mesh name="litter_tray_032_col" file="litter_tray_032_col.obj" maxhullvert="64" />
+    <mesh name="litter_tray_033_col" file="litter_tray_033_col.obj" maxhullvert="64" />
+    <mesh name="litter_tray_034_col" file="litter_tray_034_col.obj" maxhullvert="64" />
+    <mesh name="litter_tray_035_col" file="litter_tray_035_col.obj" maxhullvert="64" />
+    <mesh name="litter_tray_036_col" file="litter_tray_036_col.obj" maxhullvert="64" />
+  </asset>
+  <worldbody>
+    <body name="litter_tray" pos="0 0 0" quat="1 0 0 0">
+      <geom name="tray_shell" mesh="tray_shell" material="plastic" class="visual" />
+      <geom name="litter_tray_000_col" mesh="litter_tray_000_col" class="collision" mass="0.0007129542684177037" />
+      <geom name="litter_tray_001_col" mesh="litter_tray_001_col" class="collision" mass="0.0007185955912482841" />
+      <geom name="litter_tray_002_col" mesh="litter_tray_002_col" class="collision" mass="0.0007210955474384377" />
+      <geom name="litter_tray_003_col" mesh="litter_tray_003_col" class="collision" mass="0.0007203508740884499" />
+      <geom name="litter_tray_004_col" mesh="litter_tray_004_col" class="collision" mass="0.0007203508740884499" />
+      <geom name="litter_tray_005_col" mesh="litter_tray_005_col" class="collision" mass="0.0007210955474384448" />
+      <geom name="litter_tray_006_col" mesh="litter_tray_006_col" class="collision" mass="0.0007185955912482818" />
+      <geom name="litter_tray_007_col" mesh="litter_tray_007_col" class="collision" mass="0.0007129542684176968" />
+      <geom name="litter_tray_008_col" mesh="litter_tray_008_col" class="collision" mass="0.03442420989851632" />
+      <geom name="litter_tray_009_col" mesh="litter_tray_009_col" class="collision" mass="0.000712954268417699" />
+      <geom name="litter_tray_010_col" mesh="litter_tray_010_col" class="collision" mass="0.0007185955912482841" />
+      <geom name="litter_tray_011_col" mesh="litter_tray_011_col" class="collision" mass="0.000721095547438439" />
+      <geom name="litter_tray_012_col" mesh="litter_tray_012_col" class="collision" mass="0.0007203508740884476" />
+      <geom name="litter_tray_013_col" mesh="litter_tray_013_col" class="collision" mass="0.0007203508740884499" />
+      <geom name="litter_tray_014_col" mesh="litter_tray_014_col" class="collision" mass="0.0007210955474384448" />
+      <geom name="litter_tray_015_col" mesh="litter_tray_015_col" class="collision" mass="0.0007185955912482864" />
+      <geom name="litter_tray_016_col" mesh="litter_tray_016_col" class="collision" mass="0.000712954268417699" />
+      <geom name="litter_tray_017_col" mesh="litter_tray_017_col" class="collision" mass="0.028411062875345908" />
+      <geom name="litter_tray_018_col" mesh="litter_tray_018_col" class="collision" mass="0.0007129542684177014" />
+      <geom name="litter_tray_019_col" mesh="litter_tray_019_col" class="collision" mass="0.0007185955912482841" />
+      <geom name="litter_tray_020_col" mesh="litter_tray_020_col" class="collision" mass="0.0007210955474384402" />
+      <geom name="litter_tray_021_col" mesh="litter_tray_021_col" class="collision" mass="0.0007203508740884511" />
+      <geom name="litter_tray_022_col" mesh="litter_tray_022_col" class="collision" mass="0.0007203508740884499" />
+      <geom name="litter_tray_023_col" mesh="litter_tray_023_col" class="collision" mass="0.0007210955474384377" />
+      <geom name="litter_tray_024_col" mesh="litter_tray_024_col" class="collision" mass="0.0007185955912482806" />
+      <geom name="litter_tray_025_col" mesh="litter_tray_025_col" class="collision" mass="0.0007129542684177014" />
+      <geom name="litter_tray_026_col" mesh="litter_tray_026_col" class="collision" mass="0.03442420989851632" />
+      <geom name="litter_tray_027_col" mesh="litter_tray_027_col" class="collision" mass="0.0007129542684176968" />
+      <geom name="litter_tray_028_col" mesh="litter_tray_028_col" class="collision" mass="0.0007185955912482889" />
+      <geom name="litter_tray_029_col" mesh="litter_tray_029_col" class="collision" mass="0.0007210955474384473" />
+      <geom name="litter_tray_030_col" mesh="litter_tray_030_col" class="collision" mass="0.0007203508740884454" />
+      <geom name="litter_tray_031_col" mesh="litter_tray_031_col" class="collision" mass="0.0007203508740884476" />
+      <geom name="litter_tray_032_col" mesh="litter_tray_032_col" class="collision" mass="0.0007210955474384425" />
+      <geom name="litter_tray_033_col" mesh="litter_tray_033_col" class="collision" mass="0.0007185955912482889" />
+      <geom name="litter_tray_034_col" mesh="litter_tray_034_col" class="collision" mass="0.0007129542684177014" />
+      <geom name="litter_tray_035_col" mesh="litter_tray_035_col" class="collision" mass="0.028411062875345908" />
+      <geom name="litter_tray_036_col" mesh="litter_tray_036_col" class="collision" mass="0.08134548420273256" />
+      <site name="litter_tray_reference" group="4" pos="0 0 .015" size=".002" rgba="1 .4 .1 .4" />
+    </body>
+  </worldbody>
+</mujoco>

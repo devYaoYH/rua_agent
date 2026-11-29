@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>RUA Lab — Robotics workspace</title>
+    <link rel="stylesheet" href="/style.css" />
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <a href="/" class="brand" aria-label="RUA Lab home"
+        ><span class="brand-mark">r<span>u</span>a</span
+        ><span class="brand-separator"></span><span>Lab</span></a
+      >
+      <div class="workspace-name">
+        <span class="small-square"></span>Litter workspace
+        <span class="muted">/ SO-101</span>
+      </div>
+      <div class="top-status">
+        <span class="status-dot"></span>Simulation
+        <span class="top-divider">|</span
+        ><span id="connection">Connecting</span>
+      </div>
+    </header>
+    <main class="layout">
+      <section class="workspace">
+        <div class="section-top">
+          <div>
+            <div class="eyebrow">WORKSPACE</div>
+            <h1>Observe. Plan. Rehearse.</h1>
+          </div>
+          <a class="text-link" href="/session-review" target="_blank"
+            >Session review <span>↗</span></a
+          >
+        </div>
+        <div class="view-grid">
+          <section class="camera-card">
+            <div class="camera-header">
+              <span><span class="view-icon">◉</span>Scene view</span
+              ><span class="camera-source">Exocentric</span>
+            </div>
+            <div class="camera-surface">
+              <img
+                id="scene-still"
+                alt="Simulated SO-101, scoop and litter tray"
+              /><canvas
+                id="scene-canvas"
+                width="480"
+                height="320"
+                aria-label="Scene trajectory playback"
+              ></canvas
+              ><span class="frame-label">MUJOCO</span>
+            </div>
+          </section>
+          <section class="camera-card">
+            <div class="camera-header">
+              <span><span class="view-icon">⊙</span>Wrist camera</span
+              ><span class="camera-source">Egocentric</span>
+            </div>
+            <div class="camera-surface">
+              <img
+                id="wrist-still"
+                alt="Simulated wrist camera observation"
+              /><canvas
+                id="wrist-canvas"
+                width="480"
+                height="320"
+                aria-label="Wrist trajectory playback"
+              ></canvas
+              ><span class="frame-label">NOMINAL OPTICS</span>
+            </div>
+          </section>
+        </div>
+        <div class="player">
+          <button
+            id="play"
+            class="play-button"
+            aria-label="Play planned trajectory"
+            disabled
+          >
+            ▶
+          </button>
+          <div class="player-track">
+            <input
+              id="scrub"
+              type="range"
+              min="0"
+              max="1000"
+              value="0"
+              aria-label="Trajectory time"
+              disabled
+            />
+            <div id="stage-marks"></div>
+          </div>
+          <span id="time" class="mono">0.0 / 0.0 s</span>
+          <select id="speed" aria-label="Playback speed">
+            <option value=".5">0.5×</option>
+            <option value="1" selected>1×</option>
+            <option value="2">2×</option>
+          </select>
+        </div>
+        <div class="status-strip">
+          <span id="plan-status"
+            ><span class="status-dot"></span>Loading mock scene</span
+          ><span id="current-stage" class="muted">Waiting for workspace</span>
+        </div>
+        <div id="drift-banner" class="drift-banner" hidden></div>
+        <section id="manual-panel" class="manual-panel" tabindex="0" aria-label="Manual joint controls">
+          <div class="panel-heading">
+            <div><h2>Manual control</h2><span id="mcp-status" class="muted">Connecting to RUA MCP…</span></div>
+            <div class="manual-actions">
+              <button id="manual-mode" type="button">Live controls</button>
+              <button id="arm-enable" type="button" disabled>Enable arm</button>
+              <button id="arm-stop" class="stop-button" type="button">■ Stop</button>
+            </div>
+          </div>
+          <div class="manual-help">Select a joint, then use <kbd>←</kbd> <kbd>→</kbd> to rotate. <kbd>↑</kbd> <kbd>↓</kbd> select a joint. <kbd>Esc</kbd> stops. One press, one movement.</div>
+          <div class="manual-settings"><label for="jog-size">Movement</label><select id="jog-size"><option value="1">Fine</option><option value="3" selected>Normal</option><option value="6">Large</option></select><span id="arm-mode" class="mono">Station offline</span></div>
+          <div id="joint-controls" class="joint-controls"></div>
+          <div id="control-feedback" role="status">Choose Live controls to view the RUA simulation station.</div>
+          <div class="manual-note">Five arm joints + gripper · Local joint rotations · Simulation only · Saved trajectory playback uses its own scene</div>
+        </section>
+        <section class="telemetry">
+          <div>
+            <span class="metric-label">TOOL POSITION</span>
+            <div id="tool-position" class="coordinate-row">
+              <span>X <b>—</b></span
+              ><span>Y <b>—</b></span
+              ><span>Z <b>—</b></span
+              ><small>mm</small>
+            </div>
+          </div>
+          <div>
+            <span class="metric-label">PLAN</span
+            ><strong id="stage-count">Awaiting instruction</strong>
+          </div>
+          <div>
+            <span class="metric-label">VERIFICATION</span
+            ><strong id="verification">Scene loaded</strong>
+          </div>
+        </section>
+        <section class="plan-section">
+          <div class="panel-heading">
+            <h2>Trajectory</h2>
+            <div class="plan-actions">
+              <a id="sequence-link" class="text-link disabled" target="_blank"
+                >RUA sequence ↗</a
+              ><a id="review-link" class="text-link disabled" target="_blank"
+                >Review ↗</a
+              >
+            </div>
+          </div>
+          <div id="plan-empty" class="empty-state">
+            <span class="path-icon">⌁</span>
+            <div>
+              <strong>A plan starts with a goal.</strong>
+              <p>
+                Ask the agent to pick up the scoop. Review each stage from both
+                cameras.
+              </p>
+            </div>
+          </div>
+          <div id="plans" class="plan-history"></div>
+          <div id="waypoints" class="waypoint-list"></div>
+        </section>
+        <section class="activity-section">
+          <div class="panel-heading">
+            <h2>Tool activity</h2>
+            <button id="toggle-activity" class="text-button">
+              Show details
+            </button>
+          </div>
+          <div id="activity" aria-live="polite"></div>
+        </section>
+        <footer class="workspace-footer">
+          <span>Mesh assets · SO-101 · TPU gripper</span
+          ><span id="session-label"></span>
+        </footer>
+      </section>
+      <aside class="chat-panel">
+        <div class="chat-heading">
+          <div class="agent-avatar">a<span>g</span></div>
+          <div>
+            <h2>Antigravity</h2>
+            <p>Hosted agent · robotics tools</p>
+          </div>
+          <span id="agent-dot" class="status-dot"></span>
+        </div>
+        <div id="chat" class="chat-messages" aria-live="polite"></div>
+        <div id="thinking" class="thinking" hidden>
+          <span class="thinking-dots">•••</span
+          ><span id="thinking-label">Planning the next step</span>
+        </div>
+        <div class="chat-controls">
+          <div class="suggestions">
+            <button
+              data-prompt="Pick up the scoop from the table and hold it 80 mm above the surface. Plan the full approach, open, descend, grasp, lift and hold sequence. Show me the rehearsal for review."
+            >
+              Pick up the scoop <span>↗</span>
+            </button>
+            <button
+              data-prompt="Run the latest inspected pickup trajectory through the mock execution harness and report the measured result."
+            >
+              Run in simulation <span>↗</span>
+            </button>
+            <button
+              data-prompt="Plan a 20 mm leftward free-space reach from the current simulated pose. Run it with an injected drift, then replan from the stopped state to the original absolute destination and present the replacement for review."
+            >
+              Test drift recovery <span>↗</span>
+            </button>
+          </div>
+          <form id="chat-form">
+            <label class="sr-only" for="message">Message Antigravity</label
+            ><textarea
+              id="message"
+              rows="3"
+              placeholder="Describe what the robot should do…"
+            ></textarea>
+            <div class="composer-bottom">
+              <span>Mock workspace</span
+              ><button id="send" type="submit" aria-label="Send message">
+                ↑
+              </button>
+            </div>
+          </form>
+          <p class="chat-footnote">
+            Grasping uses an explicit simulated attachment model.
+          </p>
+          <div id="chat-error" role="alert"></div>
+        </div>
+      </aside>
+    </main>
+    <video id="film" muted playsinline preload="auto" hidden></video>
+  </body>
+</html>

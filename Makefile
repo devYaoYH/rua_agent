@@ -35,3 +35,7 @@ agent-smoke:
 
 agent-listen:
 	.venv/bin/python -m application.workflow $(if $(CAMERA),--camera "$(CAMERA)") $(if $(SURVEY),--survey "$(SURVEY)")
+
+.PHONY: agent-demo
+agent-demo:
+	.venv/bin/python -m demo.server --port 8787 --session demo-scoop-lab

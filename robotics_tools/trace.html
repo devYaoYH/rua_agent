@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width">
+  <title>RUA agent trace</title>
+  <style>
+    body { font: 15px "Geist", system-ui, sans-serif; margin: 24px; color: #183044; }
+    table { border-collapse: collapse; width: 100%; }
+    td, th { padding: 9px; border-bottom: 1px solid #ddd; text-align: left; vertical-align: top; }
+    pre { white-space: pre-wrap; max-width: 85vw; }
+    input { font: inherit; padding: 8px; width: min(28em, 90%); }
+    details { max-width: 55vw; }
+  </style>
+</head>
+<body>
+  <h1>Agent trace</h1>
+  <p>TRACE_SESSION</p>
+  <p>Times use your browser's local timezone. Durations are measured wall time. Nested activities can overlap.</p>
+  <input id="filter" aria-label="Filter trace events" placeholder="Filter activity, summary or event">
+  <h2>Recorded activity durations</h2>
+  <div id="durations"></div>
+  <table>
+    <thead><tr><th>Time</th><th>Elapsed</th><th>Activity</th><th>Duration</th><th>Details</th></tr></thead>
+    <tbody id="events"></tbody>
+  </table>
+  <script id="trace-data" type="application/json">TRACE_EVENTS</script>
+  <script id="trace-summary" type="application/json">TRACE_SUMMARY</script>
+  <script>
+    const events = JSON.parse(document.getElementById('trace-data').textContent);
+    const summary = JSON.parse(document.getElementById('trace-summary').textContent);
+    const durations = document.getElementById('durations');
+    for (const [activity, seconds] of Object.entries(summary.duration_by_activity_s)) {
+      const paragraph = document.createElement('p');
+      paragraph.textContent = `${activity} — ${seconds.toFixed(3)} s`;
+      durations.append(paragraph);
+    }
+
+    function show() {
+      const body = document.getElementById('events');
+      body.replaceChildren();
+      const query = document.getElementById('filter').value.toLowerCase();
+      for (const entry of events) {
+        if (!JSON.stringify(entry).toLowerCase().includes(query)) continue;
+        const row = body.insertRow();
+        const elapsed = entry.unix_s - (events[0]?.unix_s || entry.unix_s);
+        const fields = [
+          new Date(entry.timestamp).toLocaleString(),
+          `${elapsed.toFixed(3)} s`,
+          entry.tool || entry.phase || entry.event,
+          entry.duration_s === undefined ? '' : `${entry.duration_s.toFixed(3)} s`,
+        ];
+        for (const value of fields) row.insertCell().textContent = value;
+        const cell = row.insertCell();
+        const detail = document.createElement('details');
+        const title = document.createElement('summary');
+        title.textContent = entry.summary || entry.event;
+        detail.append(title);
+        const pre = document.createElement('pre');
+        pre.textContent = JSON.stringify(entry, null, 2);
+        detail.append(pre);
+        cell.append(detail);
+      }
+    }
+    document.getElementById('filter').addEventListener('input', show);
+    show();
+  </script>
+</body>
+</html>

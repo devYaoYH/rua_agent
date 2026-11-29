@@ -1,0 +1,7 @@
+/runs/
+/hardware/local/
+__pycache__/
+*.pyc
+.DS_Store
+/so101-*-calibration-*/
+.env

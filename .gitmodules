@@ -1,0 +1,3 @@
+[submodule "vendor/rua"]
+	path = vendor/rua
+	url = https://github.com/Hebbian-Robotics/rua.git

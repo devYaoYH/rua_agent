@@ -1,28 +1,49 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="panel-token" content="__TOKEN__">
   <title>RUA · Arm control</title><link rel="stylesheet" href="/panel.css">
   <link rel="stylesheet" href="/waypoints.css">
+  <link rel="stylesheet" href="/touch.css">
   <script defer src="/panel.js"></script>
   <script defer src="/waypoints.js"></script>
+  <script defer src="/voice.js"></script>
+  <script defer src="/touch.js"></script>
 </head>
 <body>
   <header><div><span class="eyebrow">HEBBIAN ROBOTICS / SO-101</span><h1>Arm control</h1></div><button id="stop" class="stop">STOP & HOLD <kbd>Esc</kbd></button></header>
   <main>
     <section class="camera card"><div class="section-title"><h2>Wrist camera</h2><span id="camera-status" class="badge">Connecting</span></div><div class="camera-frame"><img id="camera" alt="Live wrist camera feed"><p id="camera-placeholder">Connecting to wrist camera…</p></div><div class="camera-footer"><span>WRIST / USB HD CAMERA</span><span id="camera-detail">Live images · loading</span></div><div class="pose"><span>Tool position <small>from joint feedback</small></span><strong id="tool">—</strong></div></section>
     <section class="planner card" aria-labelledby="planner-title">
-      <div class="section-title"><div><span class="eyebrow">PLAN BEFORE MOVING</span><h2 id="planner-title">Trajectory pad</h2></div><span class="badge live">Preview only</span></div>
+      <div class="section-title"><div><span class="eyebrow">SPATIAL CONTROL / WAYPOINTS</span><h2 id="planner-title">3D arm controller</h2></div><span class="badge" id="controller-mode-badge">Live X/Y/Z</span></div>
       <div class="planner-body">
-        <p class="planner-intro">Capture a pose, then use the pad to draft the next waypoint. These controls edit the plan; they do not move the arm.</p>
+        <p class="planner-intro">Steer the gripper in world X/Y/Z with held input. Enable manual control first. Switch to a draft mode to plan waypoints without moving the arm.</p>
+        <div class="controller-tabs"><button id="show-joystick" aria-pressed="true">Virtual joystick</button><button id="show-step-pad" aria-pressed="false">Step pad</button></div>
+        <div id="touch-controller">
+          <div class="touch-options"><label>Control mode<select id="touch-mode"><option value="live">Live 3D · X / Y + Z</option><option value="xy">Draft X / Y</option><option value="xz">Draft X / Z</option></select></label><label id="draft-rate-label">Cartesian rate<select id="draft-rate"><option value="1">1 mm/s</option><option value="3" selected>3 mm/s</option><option value="5">5 mm/s</option></select></label></div>
+          <button id="joystick-enable" class="touch-enable" disabled>Enable &amp; hold for 3D control</button>
+          <div class="spatial-sticks"><div id="virtual-joystick" tabindex="0" role="group" aria-label="X and Y joystick. Drag or use arrow keys. Release to stop."><svg viewBox="0 0 300 300" aria-hidden="true"><circle class="stick-ring" cx="150" cy="150" r="125"/><circle class="stick-deadzone" cx="150" cy="150" r="19"/><path class="stick-cross" d="M25 150H275M150 25V275"/><text id="stick-north" x="150" y="43">+X</text><text id="stick-south" x="150" y="266">−X</text><text id="stick-west" x="45" y="155">+Y</text><text id="stick-east" x="255" y="155">−Y</text><circle id="stick-thumb" cx="150" cy="150" r="34"/></svg></div><div id="height-joystick" tabindex="0" role="group" aria-label="Z height joystick. Drag up or down. Release to stop."><svg viewBox="0 0 100 300" aria-hidden="true"><rect class="stick-ring" x="12" y="25" width="76" height="250" rx="38"/><path class="stick-cross" d="M50 50V250"/><text x="50" y="50">+Z</text><text x="50" y="260">−Z</text><rect id="height-thumb" x="20" y="132" width="60" height="36" rx="18"/></svg></div></div>
+          <p id="touch-status" role="status">Enable manual control, then hold X/Y and/or Z to move. Release either control to stop.</p>
+          <p class="hint">Live mode moves the arm while held. Input loss over 350 ms stops the local stream. Wrist orientation stays locked; refused IK stops movement. Each gesture is limited to 15 seconds and 50 mm. Draft modes do not actuate.</p>
+        </div>
         <label class="plan-name">Path name<input id="path-name" maxlength="80" value="New trajectory"></label>
         <div class="plan-actions"><button id="capture-waypoint">Capture live pose</button><button id="reference-waypoint">Use last-known pose</button></div>
         <p id="waypoint-feedback" class="hint">Waiting for arm feedback…</p>
         <div class="pad-heading"><label>Pad step<select id="pad-step"><option value="1">1 mm</option><option value="5" selected>5 mm</option><option value="10">10 mm</option></select></label><div><small>DRAFT TOOL POSITION · WORLD FRAME</small><output id="draft-pose">Capture or load a starting pose</output></div></div>
-        <div class="pad-area"><div class="direction-pad" aria-label="Draft waypoint X and Y controls"><button data-pad-axis="0" data-pad-sign="1" class="pad-forward" aria-label="Increase world X">+X <small>forward</small></button><button data-pad-axis="1" data-pad-sign="1" class="pad-left" aria-label="Increase world Y">+Y <small>left</small></button><span class="pad-center" aria-hidden="true">XY</span><button data-pad-axis="1" data-pad-sign="-1" class="pad-right" aria-label="Decrease world Y">−Y <small>right</small></button><button data-pad-axis="0" data-pad-sign="-1" class="pad-back" aria-label="Decrease world X">−X <small>back</small></button></div><div class="vertical-pad" aria-label="Draft waypoint height controls"><button data-pad-axis="2" data-pad-sign="1">+Z <small>up</small></button><span>HEIGHT</span><button data-pad-axis="2" data-pad-sign="-1">−Z <small>down</small></button></div></div>
+        <div class="pad-area" id="step-controller" hidden><div class="direction-pad" aria-label="Draft waypoint X and Y controls"><button data-pad-axis="0" data-pad-sign="1" class="pad-forward" aria-label="Increase world X">+X <small>forward</small></button><button data-pad-axis="1" data-pad-sign="1" class="pad-left" aria-label="Increase world Y">+Y <small>left</small></button><span class="pad-center" aria-hidden="true">XY</span><button data-pad-axis="1" data-pad-sign="-1" class="pad-right" aria-label="Decrease world Y">−Y <small>right</small></button><button data-pad-axis="0" data-pad-sign="-1" class="pad-back" aria-label="Decrease world X">−X <small>back</small></button></div><div class="vertical-pad" aria-label="Draft waypoint height controls"><button data-pad-axis="2" data-pad-sign="1">+Z <small>up</small></button><span>HEIGHT</span><button data-pad-axis="2" data-pad-sign="-1">−Z <small>down</small></button></div></div>
         <p class="hint">Axes follow the robot base, not camera pixels. Drafts preserve the selected tool orientation. Gripper opening is captured as context.</p>
         <div class="plan-actions"><button id="add-waypoint" class="accent">Add draft waypoint</button><button id="update-waypoint">Update selected</button></div>
+        <section class="voice-box" aria-labelledby="voice-title"><div class="voice-heading"><h3 id="voice-title">Voice &amp; command review</h3><span id="microphone-state" class="badge">Mic off</span></div>
+          <div class="plan-actions"><button id="voice-record">Record command</button><button id="voice-cancel">Cancel</button></div>
+          <p class="hint">On localhost, tap to record up to 15 seconds and send the clip to Gemini. On an iPad over plain Wi-Fi HTTP, use the keyboard’s dictation mic in the command box. Audio is not saved by this server. Use STOP &amp; HOLD for an immediate stop.</p>
+          <label>Transcript or typed command<textarea id="voice-text" rows="2" maxlength="1000" placeholder="Draft up five millimeters"></textarea></label>
+          <button id="voice-review">Review command</button>
+          <p id="voice-status" role="status" aria-live="polite">Microphone off. Typed commands also work without a Gemini key.</p>
+          <div id="voice-review-card" hidden><strong id="voice-intent"></strong><p id="voice-expiry"></p><button id="voice-apply">Apply reviewed command</button></div>
+          <details><summary>Things you can say</summary><ul><li>“Draft left five millimeters”</li><li>“Add waypoint” / “Capture live pose” / “Preview path”</li><li>“Rotate base plus one degree” · live step needs a tap to confirm</li><li>“Close gripper five percent” · live step needs a tap to confirm</li><li>“Ask Gemini inspect the scoop and its support” · inspect only</li><li>“Stop” · never rely on transcription latency for emergency stopping</li></ul></details>
+        </section>
         <div class="waypoint-heading"><h3>Waypoints <span id="waypoint-count">0 / 24</span></h3><button id="clear-waypoints" class="quiet">Clear</button></div>
         <ol id="waypoint-list" aria-label="Trajectory waypoints"><li class="empty-path">Capture a live pose, use a last-known reference, or import a saved path.</li></ol>
         <div class="plan-actions preview-actions"><label>Preview speed<select id="path-speed"><option value="1">1° / s</option><option value="3" selected>3° / s</option><option value="5">5° / s</option></select></label><button id="preview-waypoints">Check with RUA</button></div>

@@ -10,11 +10,14 @@ import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from hebbian_rua import StationClient
 from hebbian_rua.client.contract.station_api import LeaseHolder, OnInterruption
 from .gemini_bridge import GeminiBridge, GateError, DEFAULT_MODEL
 from . import waypoint_planner
+from .voice import VoiceController, MAX_AUDIO_BYTES, VOICE_MODEL, transcribe
+from .teleop import CartesianTeleop
 
 ASSETS = Path(__file__).with_name("arm_panel")
 
@@ -48,8 +51,11 @@ class Controller:
         self.power_stop = asyncio.Lock()
         self.camera = None
         self.camera_time = 0
+        self.camera_source_time = None
         self.camera_error = "Waiting for wrist camera"
         self.gemini = GeminiBridge()
+        self.voice = VoiceController(self)
+        self.teleop = CartesianTeleop(self)
 
     async def start(self):
         self.station = StationClient(self.station_url, media_server=self.media_server)
@@ -63,10 +69,18 @@ class Controller:
                     frame = await self.station.camera_jpeg(self.camera_name)
                 self.camera = frame.jpeg
                 self.camera_time = time.monotonic()
+                self.camera_source_time = frame.captured_at_unix_ns/1e9 if frame.captured_at_unix_ns else None
                 self.camera_error = None
             except Exception as error:
                 self.camera_error = str(error)
             await asyncio.sleep(0.2)
+
+    async def close(self):
+        self.teleop.invalidate()
+        tasks=[task for task in (getattr(self,"watch_task",None),getattr(self,"camera_task",None),self.teleop.task) if task and not task.done()]
+        for task in tasks:task.cancel()
+        if tasks:await asyncio.gather(*tasks,return_exceptions=True)
+        await self.station.close()
 
     async def release(self):
         context, self.lease_context = self.lease_context, None
@@ -78,6 +92,8 @@ class Controller:
     async def halt(self, release=False):
         # Invalidate any action still waiting for feedback or lease acquisition.
         self.generation += 1
+        self.voice.cancel()
+        self.teleop.invalidate()
         async with self.power_stop:
             result = await self.station.arm("arm").stop()
             self.last_result = self.describe(result)
@@ -110,9 +126,9 @@ class Controller:
             state = await self.station.state()
         data = state.model_dump(mode="json")
         return {"station": data, "owner": self.owner is not None and self.owner == session, "controlled": self.owner is not None,
-                "busy": self.busy.locked(), "notice": self.notice, "result": self.last_result,
+                "busy": self.busy.locked() or bool(self.teleop.active), "notice": self.notice, "result": self.last_result,
                 "camera_age": time.monotonic() - self.camera_time if self.camera else None,
-                "camera_error": self.camera_error, "gemini": self.gemini.status(session)}
+                "camera_error": self.camera_error, "gemini": self.gemini.status(session),"teleop":self.teleop.status(session)}
 
     async def fresh_arm(self, payload):
         state = await self.station.state()
@@ -135,7 +151,7 @@ class Controller:
         return {"outcome": result.outcome.value, "detail": result.detail,
                 "limited": result.was_limited, "record": result.record.model_dump(mode="json")}
 
-    async def action(self, payload, session):
+    async def action(self, payload, session, *, voice_expected=None):
         action = payload.get("action")
         if action == "heartbeat":
             if self.owner == session:
@@ -152,6 +168,32 @@ class Controller:
             if action == "release" and self.owner != session:
                 return {"ok": True}
             return await self.halt(release=action == "release")
+        if action in ("teleop_start","teleop_update","teleop_stop"):
+            try:
+                if action=="teleop_start":return await self.teleop.start(payload,session)
+                if action=="teleop_update":return self.teleop.update(payload,session)
+                return await self.teleop.stop(payload.get("gesture_id"),session)
+            except GateError as error:
+                if action=="teleop_update":
+                    try:await self.teleop.stop(payload.get("gesture_id"),session)
+                    except GateError:pass
+                raise PanelError(str(error)) from None
+        if self.teleop.active and action not in ("voice_review","voice_cancel","learning_feedback"):
+            raise PanelError("Release the 3D joysticks before another command.")
+        if action in ("voice_review", "voice_confirm", "voice_cancel"):
+            try:
+                if action == "voice_review":
+                    return await self.voice.review(payload, session)
+                if action == "voice_cancel":
+                    self.voice.cancel(session, payload.get("confirmation_token"))
+                    return {"ok": True}
+                reviewed = self.voice.consume(payload.get("confirmation_token"), session)
+                intent = reviewed["intent"]
+                command = {key:value for key,value in intent.items() if key in ("joint", "delta", "speed")}
+                command.update(action=intent["kind"], revision=reviewed["arm"].revision)
+                return await self.action(command, session, voice_expected=reviewed)
+            except GateError as error:
+                raise PanelError(str(error)) from None
         if action in ("waypoint_capture", "waypoint_preview"):
             # Planning shares feedback but never takes a lease or commands motors.
             if self.busy.locked():
@@ -205,6 +247,10 @@ class Controller:
             arm = await self.fresh_arm(payload)
             if generation != self.generation:
                 raise PanelError("Canceled by Stop.")
+            if voice_expected is not None:
+                self.voice.validate(voice_expected, session, arm)
+            else:
+                self.voice.cancel(session)
             if action == "enable":
                 if self.lease is None:
                     context = self.station.holding_lease(
@@ -256,12 +302,22 @@ class Controller:
                         command = self.lease.arm("arm").set_gripper(
                             opening, max_joint_speed=speed, expected_revision=arm.revision)
                     try:
+                        if voice_expected is not None:
+                            self.gemini.memory.record(voice_expected["episode"], task=voice_expected["intent"]["label"],
+                                session=session, action_kind="manual:reviewed_step", attempted=True,
+                                outcome={"status":"submitted_outcome_pending"})
                         async with asyncio.timeout(20):
                             result = await command
                     except BaseException:
+                        if voice_expected is not None:
+                            self.gemini.memory.record(voice_expected["episode"], outcome={"status":"interrupted","detail":"Manual step interrupted; inspect native feedback."})
                         await self.halt()
                         raise
             self.last_result = self.describe(result)
+            if voice_expected is not None:
+                self.gemini.memory.record(voice_expected["episode"], outcome=self.last_result,
+                    review={"source":"executor", "verdict":"uncertain",
+                        "evidence":"Reviewed manual motor result; contact and task success are not established."})
             self.notice = f"{action.capitalize()}: {result.outcome.value}"
             if result.detail:
                 self.notice += f" — {result.detail}"
@@ -278,6 +334,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Content-Security-Policy", "default-src 'self'; style-src 'self'; img-src 'self' blob:; frame-ancestors 'none'")
+        self.send_header("Permissions-Policy", "microphone=(self), camera=()")
         self.end_headers()
         self.wfile.write(data)
 
@@ -285,7 +342,7 @@ class Handler(BaseHTTPRequestHandler):
         self.reply(status, json.dumps({"error": message}).encode())
 
     def allowed(self):
-        return self.headers.get("Host") == f"127.0.0.1:{self.server.server_port}"
+        return any(urlsplit(origin).netloc == self.headers.get("Host") for origin in self.server.allowed_origins)
 
     def run_async(self, operation):
         future = asyncio.run_coroutine_threadsafe(operation, self.server.loop)
@@ -303,7 +360,7 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/":
                 page = (ASSETS / "index.html").read_text().replace("__TOKEN__", self.server.token)
                 return self.reply(200, page.encode(), "text/html; charset=utf-8")
-            if path in ("/panel.css", "/panel.js", "/waypoints.js", "/waypoints.css"):
+            if path in ("/panel.css", "/panel.js", "/waypoints.js", "/waypoints.css", "/touch.js", "/touch.css", "/voice.js"):
                 mime = "text/css" if path.endswith("css") else "text/javascript"
                 return self.reply(200, (ASSETS / path[1:]).read_bytes(), mime)
             if path == "/api/state":
@@ -323,7 +380,7 @@ class Handler(BaseHTTPRequestHandler):
             self.error(503, str(error))
 
     def do_POST(self):
-        origin = f"http://127.0.0.1:{self.server.server_port}"
+        origin = f"http://{self.headers.get('Host')}"
         if not self.allowed() or self.headers.get("Origin") != origin:
             return self.error(403, "Use this local panel to control the arm.")
         if self.headers.get("X-Panel-Token") != self.server.token:
@@ -333,6 +390,16 @@ class Handler(BaseHTTPRequestHandler):
             return self.error(400, "Missing operator session.")
         try:
             length = int(self.headers.get("Content-Length", "0"))
+            if self.path == "/api/voice/transcribe":
+                if not 0 < length <= MAX_AUDIO_BYTES: raise PanelError("Recording must be nonempty and at most 2 MB.")
+                audio = self.rfile.read(length)
+                async def recognize():
+                    voice = self.server.controller.voice
+                    if voice.transcribing.locked(): raise GateError("Another recording is being transcribed. Wait and retry.")
+                    async with voice.transcribing:
+                        return await transcribe(self.server.controller.gemini, audio,
+                            self.headers.get("Content-Type", ""), self.server.voice_model)
+                return self.reply(200, json.dumps(self.run_async(recognize())).encode())
             if self.path != "/api/action" or not 0 < length < 16384:
                 raise PanelError("Invalid request.")
             payload = json.loads(self.rfile.read(length))
@@ -357,7 +424,20 @@ def main():
     parser.add_argument("--station", default="http://127.0.0.1:8792")
     parser.add_argument("--media-server", help="Optional separate RUA camera companion URL.")
     parser.add_argument("--camera", default="wrist", help="Station camera name for the live feed.")
+    parser.add_argument("--host", default="127.0.0.1", help="Use 0.0.0.0 to expose the HTTP panel to Wi-Fi devices.")
+    parser.add_argument("--public-url", help="Exact HTTP URL opened on the iPad, e.g. http://192.168.1.20:8796.")
+    parser.add_argument("--voice-model", default=VOICE_MODEL, help="Gemini audio model for transcription.")
     args = parser.parse_args()
+    origins = {f"http://127.0.0.1:{args.port}"}
+    if args.host != "127.0.0.1" and not args.public_url: parser.error("Set --public-url http://LAPTOP_IP:port for Wi-Fi access.")
+    if args.public_url:
+        try:
+            url = urlsplit(args.public_url)
+            if (url.scheme != "http" or not url.hostname or url.username or url.password
+                    or url.path not in ("", "/") or url.query or url.fragment or url.port != args.port):
+                raise ValueError("Use an exact --public-url http://LAPTOP_IP:port matching --port.")
+            origins.add(f"http://{url.netloc}")
+        except ValueError as error: parser.error(str(error))
     loop = asyncio.new_event_loop()
     controller = Controller(args.station, media_server=args.media_server, camera_name=args.camera)
 
@@ -367,11 +447,12 @@ def main():
         loop.run_forever()
 
     threading.Thread(target=worker, daemon=True).start()
-    server = ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
+    server = ThreadingHTTPServer((args.host, args.port), Handler)
     server.daemon_threads = True
     server.loop, server.controller = loop, controller
     server.token = secrets.token_urlsafe(32)
-    print(f"Arm control panel: http://127.0.0.1:{args.port}/", flush=True)
+    server.allowed_origins, server.voice_model = origins, args.voice_model
+    print(f"Arm control panel: {args.public_url or 'http://127.0.0.1:'+str(args.port)}/", flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:
@@ -383,7 +464,7 @@ def main():
             except Exception as error:
                 print(f"Shutdown stop not confirmed: {error}", flush=True)
         server.server_close()
-        asyncio.run_coroutine_threadsafe(controller.station.close(), loop).result(6)
+        asyncio.run_coroutine_threadsafe(controller.close(), loop).result(6)
         loop.call_soon_threadsafe(loop.stop)
 
 

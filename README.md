@@ -105,6 +105,12 @@ import/export. RUA checks endpoint IK and compiles a continuous route without
 executing it. Separate manual joint/gripper controls require explicit enabling.
 See [web-controls setup and another-laptop handoff](web_controls/README.md).
 
+The panel also has an iPad 3D Cartesian joystick and reviewed voice/typed commands.
+Opt in to an open Wi-Fi endpoint with `--host 0.0.0.0 --public-url
+http://LAPTOP_IP:8796`. Use the iPad keyboard's dictation on plain HTTP; direct
+browser audio recording is available on localhost. See the same guide for
+held-input X/Y/Z streaming, draft modes, Gemini transcription and voice-step confirmation.
+
 ## Episode outputs
 
 | File | Content |

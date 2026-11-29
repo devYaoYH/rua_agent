@@ -29,7 +29,7 @@
   function setCursor(p) { cursor = {position_mm: [...p.position_mm], quaternion: [...p.quaternion]}; }
   function add(p) {
     if (points.length >= 24) throw new Error('The path is limited to 24 waypoints.');
-    points.push({...clone(p), id: crypto.randomUUID()}); selected = points.length - 1; setCursor(p); changed();
+    points.push({...clone(p), id: newClientId()}); selected = points.length - 1; setCursor(p); changed();
   }
   function importValue(value) {
     if (!value || value.schema_version !== 1 || value.kind !== 'rua_waypoint_draft'
@@ -37,7 +37,7 @@
         || !value.waypoints.every(validPoint)
         || !(value.robot == null || typeof value.robot === 'string')) throw new Error('Invalid RUA waypoint draft.');
     // Copy only known data fields. Imported labels and metadata never become HTML.
-    points = value.waypoints.map(p => ({id: crypto.randomUUID(), position_mm: [...p.position_mm],
+    points = value.waypoints.map(p => ({id: newClientId(), position_mm: [...p.position_mm],
       quaternion: [...p.quaternion], source: ['measured', 'reference', 'draft'].includes(p.source) ? p.source : 'draft',
       sampled_unix_nano: typeof p.sampled_unix_nano === 'string' ? p.sampled_unix_nano.slice(0,30) : null,
       joints_rad: finiteVector(p.joints_rad,5) ? [...p.joints_rad] : null,
@@ -100,6 +100,21 @@
   function movePoint(i, delta) {
     [points[i], points[i+delta]] = [points[i+delta], points[i]]; selected = i+delta; setCursor(points[selected]); changed();
   }
+  function moveDraft(delta) {
+    if (busy || !cursor) throw new Error('Capture a live pose or load a reference before moving the draft.');
+    if (!finiteVector(delta,3) || Math.hypot(...delta)>10.001) throw new Error('Draft increments must be at most 10 mm.');
+    const target=cursor.position_mm.map((v,i)=>v+delta[i]);
+    if (target.some(v=>Math.abs(v)>2000)) throw new Error('Draft coordinates are limited to ±2000 mm.');
+    cursor.position_mm=target;
+    el('draft-pose').textContent=poseText(target);draw();
+    return poseText(target);
+  }
+  window.ruaWaypoints={moveDraft, command(kind) {
+    if(kind==='add_waypoint') {if(!cursor||busy)throw new Error('Load a starting pose first.');add({...cursor,source:'draft'});return;}
+    const id={capture_waypoint:'capture-waypoint',preview_path:'preview-waypoints'}[kind];
+    if(!id||el(id).disabled)throw new Error('This operation is unavailable. Check live feedback and the waypoint list.');
+    el(id).click();
+  }};
   function route() {
     if (!checked) return points.map(p => p.position_mm);
     const positions = checked.waypoints.map(p => p.position_mm);

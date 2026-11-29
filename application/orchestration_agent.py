@@ -1,4 +1,4 @@
-"""Stateful hosted agent with a constrained simulation tool boundary."""
+"""Hosted orchestration agent for the single operator-console application."""
 
 import asyncio
 import base64
@@ -9,12 +9,17 @@ import time
 from google import genai
 
 from application.contracts import ROOT
-from robotics_tools.hosted import AGENT, pending_calls, function_result
+from application.antigravity import AGENT, MODEL, agent_config
+from robotics_tools.hosted import pending_calls, function_result
 
 ALLOWED = {
+    "adb_devices",
+    "adb_camera_photo",
+    "robotics_reconstruct",
     "robotics_joint_state",
     "robotics_arm_power",
     "robotics_jog_joint",
+    "robotics_wrist_move",
     "robotics_set_gripper",
     "robotics_control_stop",
     "robotics_control_camera",
@@ -30,6 +35,58 @@ ALLOWED = {
     "robotics_trace_note",
     "robotics_trace_report",
 }
+
+HARDWARE_ALLOWED = (ALLOWED - {"robotics_mock_execute", "robotics_plan_pickup"}) | {
+    "robotics_calibration",
+    "robotics_status",
+    "robotics_preflight",
+    "robotics_execute",
+    "robotics_stop",
+}
+HARNESS_VERSION = "orchestration-v2"
+
+
+def allowed_tools(target):
+    return HARDWARE_ALLOWED if target == "hardware" else ALLOWED
+
+
+HARDWARE_INSTRUCTIONS = """
+You are the main orchestration agent for the physical RUA SO-101 application.
+Use the attached tools to observe, delegate modelling, rehearse and execute the user's task.
+Read robotics_capabilities, robotics_calibration(target=hardware), and robotics_joint_state
+before planning physical motion. Physical motion requires the user's explicit instruction;
+do not enable or move the arm just to test the system. All direct controls use target=hardware.
+
+For a real scene, use adb_devices and adb_camera_photo for a fresh exocentric phone photo,
+and robotics_capture(source=physical,camera=wrist) for calibrated arm telemetry and wrist
+imagery. The ADB image is unsynchronized scene context, not an execution-monitor camera.
+Use robotics_reconstruct with the physical capture episode_id, the scene_photo_episode_id,
+and the measured survey when available. This delegates conservative 3D scene modelling to
+the hosted robotics Antigravity runtime. Unmeasured geometry remains uncertain. It supports
+boxes and open trays, not arbitrary mesh generation or physically validated grasping.
+Use its returned capture_id and scene with robotics_build_environment and the same survey.
+Submit a Route to robotics_simulate to rehearse with the SO-101 in MuJoCo. Inspect the bundle
+with robotics_inspect and present the film and endpoints for review. Unsurveyed scenes are
+exploratory and cannot pass physical preflight. Preserve the original goal and absolute targets.
+
+When the user authorizes execution of an inspected submission, call robotics_preflight then
+robotics_execute. The local harness checks calibration/configuration, age, initial pose,
+joint/tool corridor, speed, camera/landmark drift, lease, revision and step deadlines.
+An ok=false response with escalation returns control to you. Report the stopped/refused
+state and completed moves; never claim a stop was confirmed without evidence. For
+replan_required, recapture and reconstruct from current measured state, simulate the remaining
+absolute goal and inspect/present a NEW submission. Do not retry the old submission or
+automatically resume. For operator_required, stop planning/motion and ask for operator recovery;
+robotics_stop and state queries remain available. Check the execution evidence with robotics_artifact.
+
+The user may request bounded calibrated direct movements with robotics_jog_joint or
+robotics_wrist_move. Read current feedback/revision and a calibrated wrist image first.
+Direct controls are separate from the reviewed trajectory drift monitor. Release any operator
+panel lease before agent movement. Never treat an ADB photo as metric calibration.
+Record substantial phase decisions with robotics_trace_note and finish with robotics_trace_report.
+The browser displays source photos, model/rehearsal results and escalation status.
+Keep responses concise and distinguish simulated results from physical measurements.
+"""
 
 INSTRUCTIONS = """
 You are the central robotics application agent in RUA Lab, a browser-based simulation demo.
@@ -69,12 +126,14 @@ replacement only when the user's request explicitly includes resuming the mock r
 
 A completed mock execution also returns next_capture_id. Use that feedback for subsequent relative
 goals in this conversation. Avoid resetting to the original capture unless the user asks to reset.
-All activity in this application is simulation. The callable tools are the available boundary.
+Arm movement and execution in this session are simulation. adb_camera_photo can capture a real
+phone photo for inspection; it does not replace the mock scene, arm state or calibrated monitoring.
+The callable tools are the available boundary.
 Renderings are generated from the simulated trace. Report nominal camera optics as nominal.
 
 The RUA MCP server also exposes a separate live simulation station for direct joint control.
 Use robotics_joint_state, robotics_arm_power, robotics_jog_joint, robotics_set_gripper,
-robotics_control_stop and robotics_control_camera when the user explicitly asks for direct
+robotics_wrist_move, robotics_control_stop and robotics_control_camera when the user explicitly asks for direct
 manual or named-joint movement. Always use target=simulation. Read current state first, enable
 the arm if requested motion needs it, and check completed/limited and measured after state.
 SO-101 has five arm joints plus a gripper. A relative jog defaults to six degrees.
@@ -87,10 +146,37 @@ robotics_trace_report after completing substantial work. Do not invent artifact 
 """
 
 
-async def turn(app, message):
+PANEL_TOOLS = {
+    "adb_devices",
+    "adb_camera_photo",
+    "robotics_capture",
+    "robotics_calibration",
+    "robotics_control_camera",
+    "robotics_joint_state",
+    "robotics_status",
+    "robotics_capabilities",
+    "robotics_skill",
+    "robotics_reconstruct",
+    "robotics_build_environment",
+    "robotics_simulate",
+    "robotics_artifact",
+    "robotics_inspect",
+    "robotics_plan_pickup",
+    "robotics_trace_note",
+    "robotics_trace_report",
+}
+
+
+async def turn(app, message, *, planning_only=False):
     await asyncio.to_thread(app.mcp.wait)
-    tools = [item for item in app.mcp.definitions if item["name"] in ALLOWED]
-    tools_sha256 = hashlib.sha256(json.dumps(tools, sort_keys=True).encode()).hexdigest()
+    target = getattr(app, "target", "simulation")
+    allowed = allowed_tools(target)
+    if planning_only:
+        allowed = allowed & PANEL_TOOLS
+    tools = [item for item in app.mcp.definitions if item["name"] in allowed]
+    tools_sha256 = hashlib.sha256(
+        json.dumps(tools, sort_keys=True).encode()
+    ).hexdigest()
     context = app.context()
     content = [
         {
@@ -98,16 +184,26 @@ async def turn(app, message):
             "text": f"User request\n{message}\nCurrent session\n{json.dumps(context)}",
         }
     ]
-    first = not app.agent_state.get("interaction_id") or app.agent_state.get("tools_sha256") != tools_sha256
-    if first or app.agent_state.get("harness_version") != "mcp-joints-v1":
-        content[0]["text"] = INSTRUCTIONS + "\n" + content[0]["text"]
-    if first:
+    first = (
+        not app.agent_state.get("interaction_id")
+        or app.agent_state.get("model") != MODEL
+        or app.agent_state.get("tools_sha256") != tools_sha256
+        or app.agent_state.get("target", "simulation") != target
+    )
+    if first or app.agent_state.get("harness_version") != HARNESS_VERSION:
+        instructions = HARDWARE_INSTRUCTIONS if target == "hardware" else INSTRUCTIONS
+        if planning_only:
+            instructions += "\nThis request comes from the planning panel. Observe and rehearse in simulation. Present plans for human review. Physical motor commands are unavailable."
+        content[0]["text"] = instructions + "\n" + content[0]["text"]
+    if first and context.get("capture_id"):
         capture = context["capture_id"]
         for filename, label in (
             ("photo.jpg", "Wrist camera"),
             ("overview.jpg", "Fixed scene camera"),
         ):
             path = ROOT / "runs" / capture / filename
+            if not path.is_file():
+                continue
             content.extend(
                 [
                     {"type": "text", "text": label},
@@ -120,7 +216,10 @@ async def turn(app, message):
             )
     request = {
         "agent": AGENT,
-        "environment": (app.agent_state.get("environment_id") or "remote") if not first else "remote",
+        "agent_config": agent_config(),
+        "environment": (app.agent_state.get("environment_id") or "remote")
+        if not first
+        else "remote",
         "tools": tools,
         "input": content,
         "timeout": 180,
@@ -146,9 +245,12 @@ async def turn(app, message):
                 status=result.status,
             )
             app.agent_state.update(
-                interaction_id=result.id, environment_id=result.environment_id,
-                harness_version="mcp-joints-v1",
+                interaction_id=result.id,
+                environment_id=result.environment_id,
+                harness_version=HARNESS_VERSION,
+                target=target,
                 tools_sha256=tools_sha256,
+                model=MODEL,
             )
             app.persist()
             if result.status == "completed":
@@ -171,18 +273,19 @@ async def turn(app, message):
                     if isinstance(step.arguments, str)
                     else step.arguments
                 )
-                if step.name not in ALLOWED:
+                if step.name not in allowed:
                     response = {
                         "ok": False,
                         "error": {"message": "Tool unavailable in this demo"},
                     }
-                elif (
-                    step.name == "robotics_capture"
-                    and args.get("source", "fixture") != "mock"
-                ):
+                elif step.name == "robotics_capture" and args.get(
+                    "source", "fixture"
+                ) != ("physical" if target == "hardware" else "mock"):
                     response = {
                         "ok": False,
-                        "error": {"message": "Use source=mock for this session"},
+                        "error": {
+                            "message": f"Use source={'physical' if target == 'hardware' else 'mock'} for this session"
+                        },
                     }
                 else:
                     app.update(status="working")
@@ -195,6 +298,7 @@ async def turn(app, message):
                 responses.append(function_result(step.name, step.id, response))
             request = {
                 "agent": AGENT,
+                "agent_config": agent_config(),
                 "environment": result.environment_id,
                 "tools": tools,
                 "previous_interaction_id": result.id,

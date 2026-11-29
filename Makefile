@@ -38,4 +38,4 @@ agent-listen:
 
 .PHONY: agent-demo
 agent-demo:
-	.venv/bin/python -m demo.server --port 8787 --session demo-scoop-lab
+	.venv/bin/python -m web_controls --wrist-control simulation --port 8788 --session demo-scoop-lab

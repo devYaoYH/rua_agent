@@ -6,7 +6,7 @@ import json
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock, patch
 
-from demo.agent import ALLOWED, turn
+from application.orchestration_agent import ALLOWED, turn
 from robotics_tools.hosted import function_tools, function_result
 
 
@@ -68,12 +68,16 @@ class HostedDemoTests(unittest.IsolatedAsyncioTestCase):
         manager.__enter__ = Mock(return_value=client)
         manager.__exit__ = Mock(return_value=False)
         with (
-            patch("demo.agent.genai.Client", return_value=manager),
-            patch("demo.agent.asyncio.sleep", AsyncMock()),
+            patch("application.orchestration_agent.genai.Client", return_value=manager),
+            patch("application.orchestration_agent.asyncio.sleep", AsyncMock()),
         ):
-            await turn(app, "Inspect this workspace")
+            await turn(app, "Inspect this workspace", planning_only=True)
         app.invoke.assert_awaited_once_with("robotics_capabilities", {})
         requests = [item.kwargs for item in client.interactions.create.call_args_list]
+        for request in requests:
+            self.assertEqual(request["agent_config"], {"type": "antigravity", "model": "gemini-4-neon"})
+            self.assertNotIn("robotics_arm_power", {tool["name"] for tool in request["tools"]})
+        self.assertNotIn("previous_interaction_id", requests[0])
         self.assertTrue(all(request["background"] for request in requests))
         self.assertEqual(requests[1]["input"][0]["call_id"], "function1")
         self.assertEqual(requests[1]["previous_interaction_id"], "first")
@@ -97,7 +101,7 @@ class HostedDemoTests(unittest.IsolatedAsyncioTestCase):
         manager = Mock()
         manager.__enter__ = Mock(return_value=client)
         manager.__exit__ = Mock(return_value=False)
-        with patch("demo.agent.genai.Client", return_value=manager):
+        with patch("application.orchestration_agent.genai.Client", return_value=manager):
             with self.assertRaisesRegex(RuntimeError, "empty final response"):
                 await turn(app, "Plan a pickup")
         app.assistant.assert_not_called()

@@ -1,5 +1,8 @@
 [hidden]{display:none!important}
 header{position:sticky;top:0;z-index:5;background:#0b1018f5;padding:12px 0;margin-bottom:18px}
+.header-controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end}.toolbar-release{border-color:#547a8f;color:#c0d7e5;background:#203341;font-size:.85rem}.toolbar-release:disabled{opacity:.8;color:#9eb5c5;border-color:#344a5b;background:#15232e}
+.toolbar-poweroff{border-color:#84634d;background:#34291f;color:#e4c2a5;font-size:.85rem}.toolbar-poweroff:disabled{opacity:.55}
+.joint-slider-row{display:block;padding:17px 22px}.joint-slider-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}.joint-slider-heading label{cursor:default}.joint-slider-row output{min-width:65px;text-align:right;font-size:1rem;font-variant-numeric:tabular-nums}.joint-slider{display:block;width:100%;min-height:32px;margin:0;accent-color:#83dfbc;cursor:ew-resize;touch-action:pan-y}.joint-slider:disabled{cursor:not-allowed;opacity:.35}.joint-slider-scale{display:flex;justify-content:space-between;gap:8px;font-size:.72rem;color:#8fa6be;font-variant-numeric:tabular-nums;margin-top:7px}.joint-slider-scale span:nth-child(2){color:#b5dfd1}
 button,select{min-height:44px}
 .controller-tabs{display:flex;gap:8px;margin:18px 0}.controller-tabs button{flex:1;font-size:.83rem}.controller-tabs [aria-pressed=true]{background:#315775;border-color:#81b0d9}
 .touch-options{display:flex;gap:12px;margin:12px 0}.touch-options label{flex:1;min-width:0}.touch-options select{display:block;width:100%;margin-top:6px;font-size:.85rem;padding:10px}
@@ -10,6 +13,8 @@ button,select{min-height:44px}
 .spatial-sticks{display:flex;align-items:center;justify-content:center;gap:8px}.spatial-sticks #virtual-joystick{margin:10px 0;flex:1;max-width:290px;min-width:0}
 #height-joystick{width:82px;flex:none;touch-action:none;user-select:none;-webkit-user-select:none;outline:none}#height-joystick:focus-visible{outline:3px solid #83dfbc;border-radius:30px}#height-joystick svg{display:block;width:100%;pointer-events:none}#height-joystick text{fill:#abc4de;text-anchor:middle;font:13px system-ui}#height-thumb{fill:#e1ba7c;stroke:#ffe0b4;stroke-width:2}
 .touch-enable{width:100%;font-size:.85rem;background:#285046;border-color:#559982;color:#bbf5dd}.spatial-sticks.live-held .stick-ring{stroke:#d8b16e}.spatial-sticks.live-held #stick-thumb{fill:#dfbd80}
+.touch-release{width:100%;margin-top:8px;font-size:.85rem;background:#182734;border-color:#3c5368;color:#b9c9d8}
+.spatial-sticks.input-blocked #stick-thumb,.spatial-sticks.input-blocked #height-thumb{fill:#b86b64;stroke:#e1a199}.spatial-sticks.input-blocked .stick-ring{stroke:#b86b64}
 .voice-box{border-top:1px solid #2c3e53;border-bottom:1px solid #2c3e53;margin-top:22px;padding:16px 0}.voice-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:16px}.voice-heading h3{font-size:.95rem;margin:0}
 .voice-box textarea{display:block;width:100%;margin:8px 0 12px;background:#0b1420;color:#e9edf5;border:1px solid #39536f;border-radius:8px;padding:12px;font:inherit;font-size:1rem;line-height:1.5;resize:vertical}
 #voice-review{width:100%;font-size:.85rem}#voice-status{font-size:.8rem;line-height:1.6;color:#a8bdd5}

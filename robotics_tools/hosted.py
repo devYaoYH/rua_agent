@@ -16,7 +16,7 @@ from google import genai
 from application.contracts import ROOT
 from robotics_tools.catalog import call, definitions
 
-AGENT = "antigravity-preview-09-2026"
+from application.antigravity import AGENT, agent_config
 
 
 def function_parameters(schema, references=None):
@@ -99,6 +99,7 @@ async def run(client, goal, max_turns=24):
     instructions = (ROOT / "integrations/AGENT.md").read_text()
     request = {
         "agent": AGENT,
+        "agent_config": agent_config(),
         "environment": "remote",
         "tools": tools,
         "input": f"{instructions}\nUser request\n{goal}",
@@ -151,6 +152,7 @@ async def run(client, goal, max_turns=24):
             results.append(function_result(step.name, step.id, response))
         request = {
             "agent": AGENT,
+            "agent_config": agent_config(),
             "environment": interaction.environment_id,
             "tools": tools,
             "previous_interaction_id": interaction.id,

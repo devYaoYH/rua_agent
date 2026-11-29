@@ -5,6 +5,7 @@ import base64
 import json
 import shutil
 import tempfile
+import time
 from pathlib import Path
 
 from application.contracts import (
@@ -20,6 +21,13 @@ from application.contracts import (
 )
 
 RUNS = ROOT / "runs"
+SCENE_PHOTO_FILES = {
+    "photo.jpg",
+    "camera.json",
+    "original.jpg",
+    "original.png",
+    "original.webp",
+}
 CAPTURE_FILES = {
     "wrist-calibration.json",
     "photo.jpg",
@@ -28,6 +36,10 @@ CAPTURE_FILES = {
     "fixture-scene.json",
     "mock-scene.mjb",
     "assets.json",
+    "scene-context.jpg",
+    "scene-context.json",
+    "modelling.json",
+    "reconstructed-scene.json",
 }
 ENVIRONMENT_FILES = CAPTURE_FILES | {
     "scene.json",
@@ -120,7 +132,8 @@ async def robotics_capabilities(params):
         "version": 1,
         "workflow": [
             "capture",
-            "agent supplies scene",
+            "adb_camera_photo (optional exocentric context)",
+            "robotics_reconstruct (hosted Antigravity) or agent supplies scene",
             "build_environment",
             "agent supplies route",
             "simulate",
@@ -130,6 +143,24 @@ async def robotics_capabilities(params):
         ],
         "scope": "Free-space positional reaches with fixed jaw opening. The mock source additionally supports a staged scoop pickup with an explicit MuJoCo grasp constraint through robotics_plan_pickup.",
         "capture_sources": ["fixture", "mock", "physical"],
+        "orchestration": {
+            "calibrated_control": [
+                "robotics_calibration",
+                "robotics_joint_state",
+                "robotics_jog_joint",
+                "robotics_wrist_move",
+            ],
+            "exocentric_capture": ["adb_devices", "adb_camera_photo"],
+            "hosted_modelling": "robotics_reconstruct: conservative box/open-tray geometry with explicit uncertainty",
+            "so101_simulation": [
+                "robotics_build_environment",
+                "robotics_simulate",
+                "robotics_inspect",
+            ],
+            "execution": ["robotics_preflight", "robotics_execute", "robotics_stop"],
+            "escalation": "Failed physical preflight/execution returns ok=false plus escalation with original goal, absolute targets, completed moves and recovery/operator requirements. Never retry a used submission.",
+            "adb_monitoring": "ADB scene photos are supplementary unsynchronized context; physical execution retains calibrated wrist/scene monitoring and survey checks.",
+        },
         "wrist_calibration": "robotics_calibration(target='hardware') loads the accepted local profile. Hardware wrist images and physical captures use its camera source and resolution; captures save wrist-calibration.json. Simulation uses its own model. Surveyed scene landmarks are still required for physical trajectory monitoring.",
         "units": {
             "position": "metres in robot base frame, +X forward, +Y left, +Z up",
@@ -186,6 +217,123 @@ async def robotics_status(params):
             "state": state.model_dump(mode="json"),
             "cameras": await station.camera_names(),
         }
+
+
+async def adb_devices(params):
+    from robotics_tools.adb_capture import devices
+
+    return await asyncio.to_thread(devices)
+
+
+async def adb_camera_photo(params):
+    from robotics_tools.adb_capture import photo
+
+    metadata, preview = await asyncio.to_thread(
+        photo, params.serial, params.warmup_seconds, params.timeout_seconds
+    )
+    source = Path(metadata["path"])
+    out = new_episode("scene-photo")
+    original = "original" + source.suffix
+    shutil.copyfile(source, out / original)
+    (out / "photo.jpg").write_bytes(preview)
+    save(
+        out / "camera.json",
+        {
+            **metadata,
+            "role": "exocentric_scene_context",
+            "synchronized": False,
+            "calibrated_for_execution": False,
+        },
+    )
+    seal(out, "scene-photo-manifest.json", SCENE_PHOTO_FILES)
+    return {
+        **describe(out),
+        "path": str(out / original),
+        "camera": metadata,
+        "role": "exocentric_scene_context",
+        "synchronized": False,
+        "calibrated_for_execution": False,
+        "image": {
+            "mimeType": "image/jpeg",
+            "data": base64.b64encode(preview).decode("ascii"),
+        },
+    }
+
+
+async def robotics_reconstruct(params):
+    return await asyncio.to_thread(reconstruct_scene, params)
+
+
+def reconstruct_scene(params):
+    from application import agent
+
+    source = episode_path(params.episode_id)
+    names = verified_files(
+        source, "capture-manifest.json", CAPTURE_FILES, {"photo.jpg", "capture.json"}
+    )
+    capture = Capture.model_validate_json((source / "capture.json").read_bytes())
+    if capture.source == "fixture":
+        raise ValueError(
+            "Use fixture-scene.json for synthetic captures; hosted reconstruction requires a physical/photo capture."
+        )
+    if digest(calibrated_config().read_bytes()) != capture.config_sha256:
+        raise ValueError("Robot configuration changed after capture")
+    if params.survey and params.survey.camera != capture.camera:
+        raise ValueError("Survey camera does not match capture")
+    overview = (
+        (source / "overview.jpg").read_bytes() if "overview.jpg" in names else None
+    )
+    camera_metadata = None
+    if params.scene_photo_episode_id:
+        context = episode_path(params.scene_photo_episode_id)
+        verified_files(
+            context,
+            "scene-photo-manifest.json",
+            SCENE_PHOTO_FILES,
+            {"photo.jpg", "camera.json"},
+        )
+        camera_metadata = json.loads((context / "camera.json").read_bytes())
+        from datetime import datetime
+
+        stamp = datetime.fromisoformat(camera_metadata["captured_at"]).timestamp()
+        if not 0 <= time.time() - stamp <= 900:
+            raise ValueError("ADB scene photo expired; capture a new exocentric photo")
+        overview = (context / "photo.jpg").read_bytes()
+    scene = agent.reconstruct(
+        (source / "photo.jpg").read_bytes(),
+        params.survey,
+        overview,
+        overview_context=(
+            "The second image is an unsynchronized, uncalibrated ADB phone-camera "
+            "view for object/shape context only. Do not use it for metric stereo or "
+            "infer camera-to-base calibration. Anchor metric geometry to the supplied "
+            "survey; record uncertainty when correspondence or scale is unresolved."
+            if camera_metadata
+            else None
+        ),
+    )
+    out = new_episode("reconstruction")
+    copy_files(source, out, names)
+    if camera_metadata:
+        (out / "scene-context.jpg").write_bytes(overview)
+        save(out / "scene-context.json", camera_metadata)
+    save(out / "reconstructed-scene.json", scene)
+    provenance = {
+        "provider": agent.AGENT,
+        "environment": "remote",
+        "source_capture_id": params.episode_id,
+        "scene_photo_episode_id": params.scene_photo_episode_id,
+        "geometry": "conservative boxes and open trays",
+        "uncertainties": scene.uncertainties,
+    }
+    save(out / "modelling.json", provenance)
+    seal(out, "capture-manifest.json", CAPTURE_FILES)
+    return {
+        **describe(out),
+        "capture_id": out.name,
+        "scene": scene.model_dump(mode="json"),
+        **provenance,
+    }
 
 
 async def robotics_capture(params):
@@ -354,7 +502,18 @@ def simulate_route(params):
         ) from exc
     save(out / "sequence.json", sequence.model_dump(mode="json", exclude_none=True))
     save(out / "trace.json", traces)
-    files = SUBMISSION_FILES | (names & {"overview.jpg", "survey.json", "stereo.json"})
+    files = SUBMISSION_FILES | (
+        names
+        & {
+            "overview.jpg",
+            "survey.json",
+            "stereo.json",
+            "scene-context.jpg",
+            "scene-context.json",
+            "modelling.json",
+            "reconstructed-scene.json",
+        }
+    )
     matched = capture.source == "station" and verified_scene(scene, survey)
     save(
         out / "submission.json",
@@ -420,18 +579,62 @@ async def robotics_inspect(params):
 
 
 async def robotics_preflight(params):
-    from hardware.execute import run
-
-    await run(episode_path(params.episode_id), "preflight")
+    await monitored_execution(params.episode_id, "preflight")
     return {"episode_id": params.episode_id, "preflight": "passed"}
 
 
 async def robotics_execute(params):
-    from hardware.execute import run
-
     path = episode_path(params.episode_id)
-    await run(path, "execute")
+    await monitored_execution(params.episode_id, "execute")
     return {**describe(path), "execution": "completed"}
+
+
+class ExecutionEscalation(RuntimeError):
+    def __init__(self, message, escalation):
+        super().__init__(message)
+        self.escalation = escalation
+
+
+async def monitored_execution(episode_id, mode):
+    from hardware.execute import run, StopUnconfirmed
+
+    path = episode_path(episode_id)
+    try:
+        await run(path, mode)
+    except Exception as exc:
+        request_path = path / "replan-request.json"
+        request = (
+            json.loads(request_path.read_bytes()) if request_path.is_file() else {}
+        )
+        # Eligibility/validation failures also return to the orchestrator. Never
+        # infer a confirmed stop from the absence of a successful command record.
+        operator_required = (
+            isinstance(exc, StopUnconfirmed)
+            or request.get("ready_for_planning") is False
+        )
+        route_path = path / "route.json"
+        route = json.loads(route_path.read_bytes()) if route_path.is_file() else {}
+        escalation = {
+            "episode_id": episode_id,
+            "stage": mode,
+            "reason": str(exc),
+            "cause": type(exc).__name__,
+            "status": "operator_required" if operator_required else "replan_required",
+            "ready_for_planning": not operator_required,
+            "execution_attempted": (path / "execution-started.json").exists(),
+            "completed_moves": request.get("completed_moves", []),
+            "original_goal": (path / "request.txt").read_text()
+            if (path / "request.txt").is_file()
+            else None,
+            "absolute_targets_m": route.get("targets_m", []),
+            "next_action": "operator_recovery"
+            if operator_required
+            else "recapture_reconstruct_simulate_inspect_review",
+            "requires_new_submission": True,
+            "automatic_resume": False,
+        }
+        save(path / "orchestration-escalation.json", escalation)
+        raise ExecutionEscalation(str(exc), escalation) from exc
 
 
 async def robotics_stop(params):
@@ -535,6 +738,12 @@ async def robotics_arm_power(params):
     from robotics_tools.joints import power
 
     return await power(params)
+
+
+async def robotics_wrist_move(params):
+    from web_controls.wrist_stream import timed_move
+
+    return await timed_move(params)
 
 
 async def robotics_jog_joint(params):

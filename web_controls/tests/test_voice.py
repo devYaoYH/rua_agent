@@ -12,7 +12,7 @@ from unittest.mock import AsyncMock, Mock, patch
 from google.genai import types
 
 from web_controls.gemini_bridge import GateError
-from web_controls.panel import Controller, PanelError
+from web_controls.service import Controller, PanelError
 from web_controls.robot_learning import RobotMemory
 from web_controls.voice import MAX_AUDIO_BYTES, parse_command, transcribe
 from .test_arm_control_panel import feedback

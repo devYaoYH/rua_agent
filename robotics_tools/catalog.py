@@ -22,6 +22,12 @@ class ArmPowerInput(ControlTarget):
     enabled: bool
 
 
+class WristMoveInput(ControlTarget):
+    direction: Literal["up", "down", "left", "right", "cw", "ccw", "raise", "lower"]
+    duration_s: float = Field(gt=0, le=2)
+    expected_revision: int = Field(ge=0)
+
+
 class JointJogInput(ControlTarget):
     joint: Literal[
         "shoulder_pan", "shoulder_lift", "elbow_flex", "wrist_flex", "wrist_roll"
@@ -50,6 +56,19 @@ class CaptureInput(Contract):
 
 class EpisodeInput(Contract):
     episode_id: str = Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9_-]*$")
+
+
+class AdbPhotoInput(Contract):
+    serial: str | None = Field(default=None, min_length=1, max_length=200)
+    warmup_seconds: float = Field(default=3, ge=0, le=15)
+    timeout_seconds: float = Field(default=20, ge=1, le=60)
+
+
+class ReconstructInput(EpisodeInput):
+    scene_photo_episode_id: str | None = Field(
+        default=None, pattern=r"^[A-Za-z0-9][A-Za-z0-9_-]*$"
+    )
+    survey: Survey | None = None
 
 
 class BuildInput(EpisodeInput):
@@ -86,6 +105,21 @@ class SkillInput(Contract):
 
 # name -> input contract, description, read-only
 TOOLS = {
+    "adb_devices": (
+        Empty,
+        "List Android ADB transports, USB status and authorization state for the exocentric scene camera.",
+        True,
+    ),
+    "adb_camera_photo": (
+        AdbPhotoInput,
+        "Take a fresh camera photo from the authorized USB Android phone. Return an immutable scene-photo episode, original image and inline preview. Scene context only: not synchronized wrist telemetry or a calibrated execution monitor.",
+        False,
+    ),
+    "robotics_reconstruct": (
+        ReconstructInput,
+        "Delegate 3D scene reconstruction to the hosted Antigravity robotics runtime using a captured SO-101 state and optional ADB exocentric photo. Return validated conservative box/open-tray geometry, uncertainty and provenance. Supply the returned scene with capture_id to robotics_build_environment; physical eligibility still requires a measured survey.",
+        False,
+    ),
     "robotics_calibration": (
         ControlTarget,
         "Read accepted wrist intrinsics, distortion and camera-to-tool transform for target=hardware. Includes camera source, resolution and validation residuals. Physical calibration is never applied to simulation; workspace landmarks still require a survey.",
@@ -109,6 +143,11 @@ TOOLS = {
     "robotics_arm_power": (
         ArmPowerInput,
         "Enable torque to hold the current pose or disable torque on the selected RUA station. Hardware power changes require user authorization.",
+        False,
+    ),
+    "robotics_wrist_move": (
+        WristMoveInput,
+        "Continuously jog the enabled SO-101 for up to two seconds through the same RUA stream as the wrist control panel. Up/down/left/right are camera-relative, cw/ccw roll the wrist, raise/lower use base Z. Read current revision first. Returns measured endpoints and stop record. Physical motion requires user authorization.",
         False,
     ),
     "robotics_jog_joint": (
@@ -211,6 +250,7 @@ def definitions():
                 in {
                     "robotics_execute",
                     "robotics_stop",
+                    "robotics_wrist_move",
                     "robotics_jog_joint",
                     "robotics_set_gripper",
                     "robotics_arm_power",
@@ -218,10 +258,14 @@ def definitions():
                 },
                 "openWorldHint": name
                 in {
+                    "adb_devices",
+                    "adb_camera_photo",
+                    "robotics_reconstruct",
                     "robotics_joint_state",
                     "robotics_control_stop",
                     "robotics_control_camera",
                     "robotics_arm_power",
+                    "robotics_wrist_move",
                     "robotics_jog_joint",
                     "robotics_set_gripper",
                     "robotics_status",
@@ -270,11 +314,15 @@ async def call(name, arguments):
             error_type=type(exc).__name__,
             summary=str(exc),
         )
-        return {
+        response = {
             "ok": False,
             "error": {"type": type(exc).__name__, "message": str(exc)},
             "trace_session": tracing.SESSION,
         }
+        if isinstance(exc, operations.ExecutionEscalation):
+            response["escalation"] = exc.escalation
+            tracing.record("orchestrator_escalation", **exc.escalation)
+        return response
     except BaseException:
         tracing.record(
             "tool_cancelled",

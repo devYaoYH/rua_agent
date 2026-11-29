@@ -4,7 +4,7 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
-from demo.server import Application
+from application.orchestrator import Application
 from hardware.execute import StopUnconfirmed
 from robotics_tools.catalog import GripperInput, JointJogInput
 from robotics_tools.joints import stop

@@ -9,11 +9,11 @@ from google import genai
 
 from application.contracts import ROOT, Reconstruction, Route
 
-AGENT = "antigravity-preview-09-2026"
+from application.antigravity import AGENT, agent_config
 SKILLS = ROOT / "vendor/robotics-antigravity-plugin/plugins/robotics/skills"
 
 
-def ask(image, prompt, schema, skill, overview=None):
+def ask(image, prompt, schema, skill, overview=None, overview_context=None):
     load_dotenv(ROOT / ".env")
     key = os.environ.get("GEMINI_API_KEY")
     if not key:
@@ -28,6 +28,7 @@ def ask(image, prompt, schema, skill, overview=None):
     with genai.Client(api_key=key, http_options={"api_version": "v1beta"}) as client:
         result = client.interactions.create(
             agent=AGENT,
+            agent_config=agent_config(),
             environment="remote",
             timeout=180,
             input=[
@@ -35,7 +36,11 @@ def ask(image, prompt, schema, skill, overview=None):
                     "type": "text",
                     "text": text
                     + (
-                        "\nFirst image: wrist. Second image: fixed overview."
+                        "\nFirst image: primary capture. Second image: exocentric view. "
+                        + (
+                            overview_context
+                            or "Use the supplied calibration when available."
+                        )
                         if overview
                         else ""
                     ),
@@ -64,7 +69,7 @@ def ask(image, prompt, schema, skill, overview=None):
     return schema.model_validate_json(answer)
 
 
-def reconstruct(image, survey, overview=None):
+def reconstruct(image, survey, overview=None, overview_context=None):
     anchors = (
         survey.model_dump_json(include={"table_z_m", "obstacles"})
         if survey
@@ -84,6 +89,7 @@ def reconstruct(image, survey, overview=None):
         Reconstruction,
         "rgb-object-localization",
         overview,
+        overview_context,
     )
 
 

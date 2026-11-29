@@ -52,6 +52,64 @@ claude mcp add --transport stdio rua_robotics -- "$PWD/bin/rua-tools" mcp
 
 ## Gemini Antigravity
 
+### USB Android camera photos (Codex and Antigravity IDE/CLI)
+
+The additional `adb_camera` MCP server exposes `adb_devices` and
+`adb_camera_photo`. It opens the tethered phone's still-camera app, presses its
+shutter once, waits for a new DCIM image, and returns an inline preview plus the
+full-resolution original under `runs/adb-camera/`. It captures camera photos only.
+The phone must be unlocked, authorized for USB debugging, and past its initial
+camera permission/setup dialogs. Camera apps must handle `KEYCODE_CAMERA` and
+save their photos under DCIM; unsupported apps return a timeout without an old image.
+
+```sh
+.venv/bin/python integrations/install_adb_camera.py
+bin/adb-capture devices
+bin/adb-capture photo --serial SERIAL
+```
+
+The installer preserves unrelated MCP entries and backs up changed configuration.
+It registers the server and `adb-camera` skill in Codex and Antigravity's personal
+configuration; it also updates the legacy Antigravity configuration when present.
+Reload the harness's MCP servers or start a new chat after installation. The traced
+Codex runner attaches this server explicitly. `make agent-setup` exposes the skill
+in this workspace. The same `adb_devices` and `adb_camera_photo` functions are also
+in the shared robotics catalog, so hosted Antigravity receives them through its
+local function-calling bridge without reading IDE configuration.
+
+Set `ADB_PATH` in the server environment to override the platform-tools executable;
+set `ADB_CAPTURE_DIR` to change the host output folder. The saved JSON sidecar
+records the device serial, source path, dimensions and capture/retrieval times.
+The original photo remains on the phone and the camera remains open.
+[Android ADB reference](https://developer.android.com/tools/adb) ·
+[Android still-camera intent](https://developer.android.com/guide/components/intents-common#Camera) ·
+[Antigravity discovery paths](https://antigravity.google/docs/customization-discovery/)
+
+### Existing robotics integration
+
+The orchestration catalog includes five connected stages:
+
+| Stage | Callable tools |
+| --- | --- |
+| Calibrated RUA control | `robotics_calibration`, `robotics_joint_state`, `robotics_jog_joint`, `robotics_wrist_move` |
+| Exocentric phone capture | `adb_devices`, `adb_camera_photo` |
+| Hosted 3D scene modelling | `robotics_reconstruct` |
+| SO-101 MuJoCo rehearsal | `robotics_build_environment`, `robotics_simulate`, `robotics_inspect` |
+| Monitored physical execution | `robotics_preflight`, `robotics_execute`, `robotics_stop` |
+
+`robotics_reconstruct` accepts a physical capture episode, optional ADB scene-photo
+episode and measured survey. It calls the hosted Antigravity robotics runtime and
+returns validated conservative boxes/open trays, uncertainty, provenance and a
+derived capture ID for environment construction. The phone image is supplementary
+context; it does not provide metric stereo or replace the calibrated wrist monitor.
+
+Failed physical preflight/execution returns `ok=false` with structured `escalation`:
+the cause, original goal, absolute targets, completed moves, whether replanning is
+allowed, and the next action. The host also saves `orchestration-escalation.json`.
+`replan_required` returns control to the agent for a new capture/rehearsal/review;
+`operator_required` blocks further application motion pending operator recovery.
+Used submissions are never automatically retried or resumed.
+
 For the local IDE or CLI, merge the output of `bin/rua-tools config antigravity` into the selected MCP configuration. Antigravity supports workspace `.agents/mcp_config.json` and its global configuration. Set `RUA_TRACE_SESSION` in the server entry's `env` to group that session's tool events under a recognizable name. This package prints the configuration and leaves installation to the chosen harness. [Antigravity MCP configuration](https://antigravity.google/docs/mcp)
 
 For the hosted agent, use the function-calling runner. It forwards the same schemas, executes requested tools on this machine, sends image results back as multimodal input, and continues the same remote interaction with the same tool definitions.

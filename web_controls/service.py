@@ -45,6 +45,7 @@ class Controller:
         self.orchestrator = None
         self.clients = {}
         self.wrist = None
+        self.joint_limits = None
         self.owner = None
         self.lease = None
         self.lease_context = None
@@ -163,6 +164,12 @@ class Controller:
         data = state.model_dump(mode="json")
         return {
             "station": data,
+            "joint_limits_degrees": [
+                [math.degrees(lower), math.degrees(upper)]
+                for lower, upper in zip(*self.joint_limits)
+            ]
+            if self.joint_limits is not None
+            else None,
             "connected_clients": len(self.clients),
             "target": self.wrist.target if self.wrist else None,
             "agent_busy": bool(
@@ -276,6 +283,7 @@ class Controller:
             in {
                 "enable",
                 "jog",
+                "set_joint",
                 "gripper",
                 "teleop_start",
                 "gemini_execute",
@@ -394,7 +402,7 @@ class Controller:
                     f"Gemini: {result['outcome']} — {result.get('detail') or ''}"
                 )
                 return result
-        if action not in ("enable", "jog", "gripper", "disable"):
+        if action not in ("enable", "jog", "set_joint", "gripper", "disable"):
             raise PanelError("Unknown action.")
         if self.busy.locked():
             raise PanelError("A command is running. Wait, or press Stop.")
@@ -431,17 +439,19 @@ class Controller:
                 if not result.completed:
                     await self.release()
             else:
-                if (
+                if action != "disable" and (
                     self.owner != session
                     or self.lease is None
                     or self.station.lease_lost.is_set()
                 ):
                     raise PanelError("Enable control before moving.")
-                if time.monotonic() - self.heartbeat > 2:
+                if action != "disable" and time.monotonic() - self.heartbeat > 2:
                     raise PanelError("Operator connection expired. Enable again.")
                 if action == "disable":
                     if payload.get("supported") is not True:
                         raise PanelError("Support the arm before removing torque.")
+                    if arm.mode.value == "moving":
+                        raise PanelError("Stop motion before turning the servos off")
                     async with self.power_stop:
                         result = await self.station.arm("arm").disable(
                             expected_revision=arm.revision
@@ -452,13 +462,36 @@ class Controller:
                     if arm.mode.value != "holding":
                         raise PanelError("The arm must be holding before a jog.")
                     speed = math.radians(number(payload, "speed", 1, 10))
-                    if action == "jog":
+                    motion_timeout = 20
+                    if action in {"jog", "set_joint"}:
                         index = payload.get("joint")
                         if type(index) is not int or not 0 <= index < 5:
                             raise PanelError("Invalid joint.")
-                        delta = number(payload, "delta", -5, 5)
                         target = list(arm.measured_joints)
-                        target[index] += math.radians(delta)
+                        if action == "set_joint":
+                            if self.joint_limits is None:
+                                raise PanelError(
+                                    "Calibrated joint limits are unavailable"
+                                )
+                            lower, upper = (
+                                bounds[index] for bounds in self.joint_limits
+                            )
+                            angle = math.radians(
+                                number(payload, "angle_degrees", -360, 360)
+                            )
+                            if not lower <= angle <= upper:
+                                raise PanelError(
+                                    "Joint target exceeds its calibrated limits"
+                                )
+                            target[index] = angle
+                            motion_timeout = min(
+                                210,
+                                10
+                                + 2 * abs(angle - arm.measured_joints[index]) / speed,
+                            )
+                        else:
+                            delta = number(payload, "delta", -5, 5)
+                            target[index] += math.radians(delta)
                         command = self.lease.arm("arm").move_to_joints(
                             target,
                             max_joint_speed=speed,
@@ -488,7 +521,7 @@ class Controller:
                                 attempted=True,
                                 outcome={"status": "submitted_outcome_pending"},
                             )
-                        async with asyncio.timeout(20):
+                        async with asyncio.timeout(motion_timeout):
                             result = await command
                     except BaseException:
                         if voice_expected is not None:
@@ -662,6 +695,7 @@ def main():
         station, media_server=args.media_server, camera_name=args.camera
     )
     controller.wrist = geometry
+    controller.joint_limits = geometry.limits.tolist()
     controller.camera_name = geometry.camera
     survey = (
         Survey.model_validate_json(args.survey.read_bytes()).model_dump(mode="json")

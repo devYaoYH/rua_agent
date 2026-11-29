@@ -1,5 +1,7 @@
 # RUA Agent
 
+**Final submission video:** [Watch the RUA Agent demo on YouTube](https://youtu.be/SSWAS4R0EZw).
+
 Camera-guided planning and MuJoCo rehearsal for an SO-101 arm with a soft gripper and wrist camera. Google's hosted Antigravity agent reconstructs a tabletop scene and proposes a route. Local code simulates the motion, exports a structured RUA action sequence, and checks live feedback during supervised physical execution.
 
 The current controller supports free-space tool-position goals with a fixed jaw opening and static oriented boxes and open trays. Grasping, pushing, payloads, moving obstacles and orientation-constrained goals require additional task models.
@@ -116,8 +118,8 @@ Preflight expects an enabled, stationary arm holding the rehearsed start pose. V
 
 ## Browser control panel and waypoint pad
 
-Run `uv run --locked python -m web_controls` and open
-[the local panel](http://127.0.0.1:8796/). It keeps the wrist camera visible beside
+Run `uv run --locked python -m web_controls --wrist-control hardware` and open
+[the local panel](http://127.0.0.1:8788/). It keeps the wrist camera visible beside
 an X/Y/Z draft pad, measured waypoint capture, top/side route views and JSON
 import/export. RUA checks endpoint IK and compiles a continuous route without
 executing it. Separate manual joint/gripper controls require explicit enabling.
@@ -125,7 +127,7 @@ See [web-controls setup and another-laptop handoff](web_controls/README.md).
 
 The panel also has an iPad 3D Cartesian joystick and reviewed voice/typed commands.
 Opt in to an open Wi-Fi endpoint with `--host 0.0.0.0 --public-url
-http://LAPTOP_IP:8796`. Use the iPad keyboard's dictation on plain HTTP; direct
+http://LAPTOP_IP:8788`. Use the iPad keyboard's dictation on plain HTTP; direct
 browser audio recording is available on localhost. See the same guide for
 held-input X/Y/Z streaming, draft modes, Gemini transcription and voice-step confirmation.
 

@@ -13,10 +13,12 @@ const names = ['Base rotation', 'Shoulder', 'Elbow', 'Wrist pitch', 'Wrist roll'
 let data = null, arm = null, pending = false, lastFeedback = 0, cameraURL = null, cameraGood = 0;
 let releasePending = false;
 let geminiBusy = false, geminiProposal = null, geminiEpoch = 0;
+const editingJoints = new Set();
+const canceledJointEdits = new Set();
 names.forEach((name, index) => {
   const row = document.createElement('div');
-  row.className = 'joint';
-  row.innerHTML = `<div><strong>${name}</strong><small>${['shoulder_pan','shoulder_lift','elbow_flex','wrist_flex','wrist_roll'][index]}</small></div><button class="motion" data-joint="${index}" data-sign="-1" aria-label="Decrease ${name}" disabled>−</button><output id="joint-${index}">—</output><button class="motion" data-joint="${index}" data-sign="1" aria-label="Increase ${name}" disabled>+</button>`;
+  row.className = 'joint joint-slider-row';
+  row.innerHTML = `<div class="joint-slider-heading"><label for="joint-slider-${index}"><strong>${name}</strong></label><output id="joint-${index}">—</output></div><input class="motion joint-slider" type="range" id="joint-slider-${index}" data-joint-slider="${index}" min="0" max="0" step="0.1" value="0" aria-label="${name} angle" disabled><div class="joint-slider-scale"><span id="joint-min-${index}">Calibrated limits loading</span><span id="joint-target-${index}">Measured position</span><span id="joint-max-${index}"></span></div>`;
   $('joints').append(row);
 });
 function showError(error) { $('error').textContent = error; $('error').hidden = !error; }
@@ -25,10 +27,16 @@ function renderButtons() {
   const healthy = fresh() && !arm.fault && !arm.active_trip && !arm.interlocks.length;
   const free = !pending && !data?.busy && !geminiBusy;
   document.querySelectorAll('.motion').forEach(button => button.disabled = !(healthy && free && data?.owner && arm.mode === 'holding'));
+  syncJointSliders(healthy && free && data?.owner && arm.mode === 'holding');
   $('enable').disabled = !(healthy && free && !data?.owner && !data?.controlled && ['disabled', 'holding'].includes(arm.mode));
   $('enable').textContent = data?.owner ? 'Control enabled · holding pose' : 'Enable & hold current pose';
   $('release').disabled = !data?.owner || pending;
-  $('disable').disabled = !data?.owner || !fresh() || !free;
+  $('toolbar-release').disabled = !data?.owner;
+  $('toolbar-release').textContent = data?.owner ? 'Release control' : data?.controlled ? 'Control held elsewhere' : 'Control released';
+  const canPowerOff = fresh() && free && (!data?.controlled || data?.owner) && arm.mode !== 'moving' && arm.mode !== 'disabled';
+  $('disable').disabled = !canPowerOff;
+  $('toolbar-poweroff').disabled = !canPowerOff;
+  $('toolbar-poweroff').textContent = arm?.mode === 'disabled' ? 'Servos off' : 'Power off servos…';
   $('feedback').textContent = arm?.mode === 'disconnected' ? 'Arm disconnected · motion blocked' : fresh() ? 'Feedback live' : 'Feedback unavailable · motion blocked';
   const geminiConfigured = data?.gemini?.configured;
   $('gemini-analyze').disabled = geminiBusy || !geminiConfigured || !fresh();
@@ -39,7 +47,7 @@ function renderButtons() {
   document.querySelectorAll('[data-verdict]').forEach(b => b.disabled = !data?.gemini?.learning?.latest);
 }
 async function api(payload, keepalive = false) {
-  const response = await fetch('/api/action', { method: 'POST', headers, body: JSON.stringify(payload), keepalive, signal: keepalive ? undefined : AbortSignal.timeout(payload.action === 'gemini_analyze' ? 48000 : 28000) });
+  const response = await fetch('/api/action', { method: 'POST', headers, body: JSON.stringify(payload), keepalive, signal: keepalive ? undefined : AbortSignal.timeout(payload.action === 'set_joint' ? 220000 : payload.action === 'gemini_analyze' ? 48000 : 28000) });
   const result = await response.json();
   if (!response.ok) throw new Error(result.error || `Station error ${response.status}`);
   return result;
@@ -109,12 +117,48 @@ async function camera() {
     $('camera-detail').textContent = cameraGood ? 'Last frame is stale' : 'No live frame';
   } finally { setTimeout(camera, 250); }
 }
-document.querySelectorAll('[data-joint]').forEach(button => button.addEventListener('click', () => action('jog', { joint: Number(button.dataset.joint), delta: Number(button.dataset.sign) * Number($('step').value) })));
+function syncJointSliders(ready) {
+  document.querySelectorAll('[data-joint-slider]').forEach(slider => {
+    const index = Number(slider.dataset.jointSlider), limits = data?.joint_limits_degrees?.[index];
+    const valid = Array.isArray(limits) && limits.length === 2 && limits.every(Number.isFinite) && limits[0] < limits[1];
+    slider.disabled = !ready || !valid;
+    if (!valid) return;
+    slider.min = Math.ceil(limits[0] * 10) / 10;
+    slider.max = Math.floor(limits[1] * 10) / 10;
+    $(`joint-min-${index}`).textContent = `${Number(slider.min).toFixed(1)}°`;
+    $(`joint-max-${index}`).textContent = `${Number(slider.max).toFixed(1)}°`;
+    if (!editingJoints.has(index) && !pending && Number.isFinite(arm?.measured_joints[index])) {
+      slider.value = arm.measured_joints[index] * 180 / Math.PI;
+      $(`joint-target-${index}`).textContent = 'Measured position';
+    }
+  });
+}
+document.querySelectorAll('[data-joint-slider]').forEach(slider => {
+  const index = Number(slider.dataset.jointSlider);
+  slider.addEventListener('pointerdown', () => { editingJoints.add(index); canceledJointEdits.delete(index); });
+  slider.addEventListener('input', () => {
+    editingJoints.add(index);
+    $(`joint-target-${index}`).textContent = `Target ${Number(slider.value).toFixed(1)}°`;
+  });
+  slider.addEventListener('pointercancel', () => {
+    canceledJointEdits.add(index); editingJoints.delete(index); renderButtons();
+  });
+  slider.addEventListener('blur', () => { editingJoints.delete(index); renderButtons(); });
+  slider.addEventListener('change', async () => {
+    editingJoints.delete(index);
+    if (canceledJointEdits.delete(index) || slider.disabled || !fresh()) return renderButtons();
+    const angle = Number(slider.value), measured = arm.measured_joints[index] * 180 / Math.PI;
+    if (!Number.isFinite(angle) || Math.abs(angle - measured) < .05) return renderButtons();
+    await action('set_joint', { joint: index, angle_degrees: angle });
+  });
+});
 document.querySelectorAll('[data-gripper]').forEach(button => button.addEventListener('click', () => action('gripper', { delta: Number(button.dataset.gripper) })));
 $('enable').addEventListener('click', () => action('enable'));
 $('stop').addEventListener('click', () => action('stop'));
 $('release').addEventListener('click', () => action('release'));
+$('toolbar-release').addEventListener('click', () => action('release'));
 $('disable').addEventListener('click', () => $('support-dialog').showModal());
+$('toolbar-poweroff').addEventListener('click', () => $('support-dialog').showModal());
 $('support-dialog').addEventListener('close', () => { if ($('support-dialog').returnValue === 'confirm') action('disable', { supported: true }); });
 $('gemini-analyze').addEventListener('click', async () => {
   const epoch = ++geminiEpoch;

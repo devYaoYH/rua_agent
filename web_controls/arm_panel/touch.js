@@ -16,7 +16,11 @@
     const result=await response.json();if(!response.ok)throw new Error(result.error||'3D controller request failed.');return result;
   }
   async function stopLive(message){
-    const previous=live;live=null;needsRelease=held();center();
+    const previous=live;live=null;needsRelease=held();
+    // A blocked gesture must not pretend the finger was released or restart
+    // itself. Keep the held position visible until the operator lets go.
+    if(!held())center();
+    document.querySelector('.spatial-sticks').classList.toggle('input-blocked',needsRelease);
     document.querySelector('.spatial-sticks').classList.remove('live-held');
     if(!previous){if(message)setStatus(message);return;}
     clearInterval(previous.timer);previous.closed=true;stopping=true;setStatus(message||'Released. Stop requested; check measured feedback.');
@@ -60,7 +64,7 @@
   function release(name){
     controls[name].pointer=null;controls[name].key=false;
     if(isLive())stopLive();else center();
-    if(!held())needsRelease=false;
+    if(!held()){needsRelease=false;center();document.querySelector('.spatial-sticks').classList.remove('input-blocked');}
   }
   for(const name of ['xy','z']){
     const c=controls[name];
@@ -84,6 +88,7 @@
   document.addEventListener('visibilitychange',()=>{if(document.hidden)cancel();});
   window.addEventListener('rua-operator-action',cancel);
   el('joystick-enable').addEventListener('click',()=>{if(!el('enable').disabled)el('enable').click();});
+  el('joystick-release').addEventListener('click',()=>action('release'));
   function mode(){
     cancel();const active=isLive(),xz=el('touch-mode').value==='xz';
     el('height-joystick').hidden=!active;el('joystick-enable').hidden=!active;
@@ -98,6 +103,7 @@
   });
   setInterval(()=>{
     el('joystick-enable').disabled=el('enable').disabled;
+    el('joystick-release').disabled=!data?.owner;
     el('joystick-enable').textContent=data?.owner?'Manual control enabled · hold sticks to move':'Enable & hold for 3D control';
     if(!live&&data?.teleop?.notice?.startsWith('3D stopped:'))setStatus(data.teleop.notice);
   },200);

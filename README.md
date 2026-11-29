@@ -32,3 +32,15 @@ The demo prints its unique output directory. `start.json` records the initial st
 Sequence JSON uses the native station schema, with positions in metres, quaternions in x/y/z/w order and joint rates in radians per second. A gripper action uses a separate opening fraction, 0 closed to 1 open. Use `--input-station` with the RUA CLI to load this file. Upstream model tools also offer a millimetre/degree schema. [RUA control model](https://github.com/Hebbian-Robotics/rua/blob/84f219aa6cd8033a4a15bf177cb12044171fc0b6/docs/control-model.md)
 
 For a physical trial, follow the [hardware guide](hardware/README.md).
+
+## Camera-driven Antigravity application
+
+Run `make agent-setup` for the locked application environment, the DeepMind robotics plugin, the seven canonical MuJoCo skills, and the calibrated simulation configuration. Run `make agent-smoke` for the offline rollout, render and SO-101 rehearsal. The application reads `GEMINI_API_KEY` from the shell or the ignored project `.env`.
+
+To run the complete hosted workflow with a synthetic photo, use:
+
+```sh
+.venv/bin/python -m application.workflow --fixture --goal "Move the tool 25 mm left at its current height and forward position"
+```
+
+For the physical setup, start the calibrated physical RUA station, then use the [application guide](application/README.md). It covers camera selection, the interactive listener, scene measurements, trajectory review, drift detection, and the local execution harness.

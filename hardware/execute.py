@@ -1,0 +1,346 @@
+"""Inspect a completed rehearsal locally, preflight hardware, or execute under a lease."""
+
+import argparse
+import asyncio
+import json
+import time
+from pathlib import Path
+
+import numpy as np
+from hebbian_rua import StationClient
+from hebbian_rua.client.contract.station_api import (
+    ActionSequenceCompleted,
+    ActionSequenceJointsMovement,
+    ActionSequenceMove,
+    ActionSequenceRequest,
+)
+
+from application.capture import HARDWARE, arm_feedback, photo
+from application.contracts import (
+    Capture,
+    JAW_FRACTION,
+    MAX_AGE_S,
+    PATH_RAD,
+    Reconstruction,
+    Route,
+    SPEED,
+    START_RAD,
+    Survey,
+    TOOL_M,
+    calibrated_config,
+    calibration,
+    digest,
+    drift_bounds,
+    verified_scene,
+)
+from control.sequence import compile_sequence
+from hardware.vision import check_markers, image_change
+
+
+def load_bundle(directory):
+    manifest = json.loads((directory / "submission.json").read_bytes())
+    if manifest.get("bounds") != drift_bounds():
+        raise ValueError(
+            "Rehearsal drift bounds differ from the local execution policy"
+        )
+    files = {
+        "request.txt",
+        "photo.jpg",
+        "capture.json",
+        "scene.json",
+        "route.json",
+        "sequence.json",
+        "trace.json",
+        "trajectory.gif",
+    }
+    if "survey.json" in manifest["files"]:
+        files.add("survey.json")
+    if manifest["version"] != 1 or set(manifest["files"]) != files:
+        raise ValueError("Incomplete submission")
+    blobs = {name: (directory / name).read_bytes() for name in files}
+    if any(digest(data) != manifest["files"][name] for name, data in blobs.items()):
+        raise ValueError("Rehearsal contents have changed")
+    capture = Capture.model_validate_json(blobs["capture.json"])
+    route = Route.model_validate_json(blobs["route.json"])
+    scene = Reconstruction.model_validate_json(blobs["scene.json"])
+    survey = (
+        Survey.model_validate_json(blobs["survey.json"])
+        if "survey.json" in files
+        else None
+    )
+    source = ActionSequenceRequest.model_validate_json(blobs["sequence.json"])
+    records = json.loads(blobs["trace.json"])
+    if (
+        not route.reachable
+        or source.expected_revisions
+        or len(route.targets_m) != len(source.steps)
+    ):
+        raise ValueError("Sequence does not match accepted route")
+    paths = []
+    last = np.asarray(capture.joints)
+    for target, step, rows in zip(route.targets_m, source.steps, records, strict=True):
+        if list(step.arms) != ["arm"]:
+            raise ValueError("Unknown arm in source")
+        move = step.arms["arm"]
+        if not (
+            isinstance(move, ActionSequenceMove)
+            and isinstance(move.goal, ActionSequenceJointsMovement)
+            and move.max_joint_speed == SPEED
+            and move.at_seconds
+            and 0 < move.at_seconds < 60
+            and move.goal.max_joint_speed is None
+            and not move.waypoints
+            and move.gripper_opening is None
+            and move.max_joint_acceleration is None
+            and move.max_joint_jerk is None
+        ):
+            raise ValueError("Expected the rehearsed bounded five-joint move")
+        samples = np.array(
+            [[row["t"], *row["q"], *row["xyz"]] for row in rows], dtype=float
+        )
+        goal = np.array(move.goal.joints)
+        if (
+            len(samples) < 2
+            or samples.shape[1] != 9
+            or not np.isfinite(samples).all()
+            or goal.shape != (5,)
+            or not np.isfinite(goal).all()
+            or samples[0, 0] != 0
+            or np.any(np.diff(samples[:, 0]) <= 0)
+            or np.max(abs(samples[0, 1:6] - last)) > 0.001
+            or np.max(abs(samples[-1, 1:6] - goal)) > 0.04
+            or np.linalg.norm(samples[-1, 6:] - target) > TOOL_M
+        ):
+            raise ValueError("Invalid or discontinuous simulated trajectory")
+        paths.append(samples)
+        last = samples[-1, 1:6]
+    return capture, scene, survey, source, paths, blobs["photo.jpg"]
+
+
+def eligible(capture, scene, survey):
+    if capture.source != "station" or not capture.station_configuration:
+        raise ValueError(
+            "Physical execution requires a capture from this physical station"
+        )
+    serial, fingerprint = calibration()
+    if (
+        capture.robot != f"so101-{serial}"
+        or fingerprint != capture.calibration_sha256
+        or digest(calibrated_config().read_bytes()) != capture.config_sha256
+    ):
+        raise ValueError("Robot or calibration changed since rehearsal")
+    if not 0 <= time.time() - capture.captured_s <= MAX_AGE_S:
+        raise ValueError("Rehearsal capture expired")
+    if not verified_scene(scene, survey) or survey.camera != capture.camera:
+        raise ValueError("Scene does not match the measured camera/workspace survey")
+
+
+def near(arm, q, xyz, tolerance):
+    if np.max(np.abs(np.asarray(arm.measured_joints) - q)) > tolerance:
+        raise ValueError("Joint drift from rehearsed position")
+    if np.linalg.norm(np.asarray(arm.tool.position) - xyz) > TOOL_M:
+        raise ValueError("Tool drift from rehearsed position")
+
+
+def on_path(arm, samples, cursor, elapsed):
+    # Allow differences in RUA's time parameterization while preserving forward order.
+    window = samples[cursor:]
+    window = window[window[:, 0] <= samples[cursor, 0] + max(0.2, elapsed * 3)]
+    joint_err = np.max(np.abs(window[:, 1:6] - arm.measured_joints), axis=1)
+    tool_err = np.linalg.norm(window[:, 6:] - arm.tool.position, axis=1)
+    distances = np.maximum(joint_err / PATH_RAD, tool_err / TOOL_M)
+    match = int(np.argmin(distances))
+    if distances[match] > 1:
+        raise ValueError(
+            f"Outside path corridor at reference time {window[match, 0]:.2f} s: "
+            f"joint error {joint_err[match]:.4f} rad (limit {PATH_RAD}), "
+            f"tool error {tool_err[match]:.4f} m (limit {TOOL_M})"
+        )
+    return cursor + match
+
+
+async def feedback(station, capture, revision=None):
+    async with asyncio.timeout(0.5):
+        arm = arm_feedback(await station.state(), capture.robot)
+    if revision is not None and arm.revision != revision:
+        raise ValueError("RUA arm revision changed")
+    if (
+        arm.mode not in ("holding", "moving")
+        or abs(arm.gripper_opening - capture.jaw) > JAW_FRACTION
+    ):
+        raise ValueError("Arm mode or jaw opening diverged")
+    if (
+        len(arm.measured_joint_velocities) != 5
+        or not np.isfinite(arm.measured_joint_velocities).all()
+    ):
+        raise ValueError("Missing joint velocity feedback")
+    if max(abs(v) for v in arm.measured_joint_velocities) > SPEED + 0.12:
+        raise ValueError("Measured joint speed exceeded the rehearsal envelope")
+    return arm
+
+
+async def visual(station, capture, survey, baseline, *, initial=False):
+    async with asyncio.timeout(6 if initial else 1):
+        jpg, stamp = await photo(station, capture.camera)
+        if time.time() - stamp > 0.5:
+            raise ValueError("Stale camera frame")
+        if survey.mount == "wrist":
+            arm = await feedback(station, capture)
+            if abs(int(arm.sampled_unix_nano.root) / 1e9 - stamp) > 0.12:
+                raise ValueError("Wrist pose and frame timestamps differ")
+            check_markers(jpg, arm, survey.wrist)
+        else:
+            image_change(baseline, jpg, survey.watch_roi)
+        if initial:
+            image_change(baseline, jpg, (0, 0, 1, 1))
+    return stamp
+
+
+async def watched_move(
+    station, lease, compilation, capture, survey, baseline, path, revision
+):
+    async def watch_vision():
+        previous = 0.0
+        while True:
+            stamp = await visual(station, capture, survey, baseline)
+            if stamp <= previous:
+                raise ValueError("Frozen camera stream")
+            previous = stamp
+            await asyncio.sleep(0.15)
+
+    vision = asyncio.create_task(watch_vision())
+    try:
+        async with asyncio.timeout(2 * path[-1, 0] + 4):
+            async with asyncio.timeout(1):
+                handle = await lease.start_compiled_execution(
+                    compilation, expected_revisions={"arm": revision}
+                )
+            cursor, previous = 0, time.monotonic()
+            while True:
+                if vision.done():
+                    vision.result()
+                arm = await feedback(station, capture, revision)
+                now = time.monotonic()
+                cursor = on_path(arm, path, cursor, now - previous)
+                previous = now
+                async with asyncio.timeout(0.5):
+                    record = await handle.status()
+                if record.phase.state != "running":
+                    if not isinstance(record.phase, ActionSequenceCompleted):
+                        raise ValueError(f"RUA stopped: {record.phase}")
+                    near(arm, path[-1, 1:6], path[-1, 6:], START_RAD)
+                    await visual(station, capture, survey, baseline)
+                    if vision.done():
+                        vision.result()
+                    return record
+                await asyncio.sleep(0.03)
+    except BaseException:
+        # Also covers Ctrl-C, indeterminate submission and telemetry timeouts.
+        async with asyncio.timeout(2):
+            result = await station.arm("arm").stop()
+            if not result.completed:
+                raise RuntimeError(f"RUA could not confirm the stop: {result.detail}")
+        raise
+    finally:
+        vision.cancel()
+        await asyncio.gather(vision, return_exceptions=True)
+
+
+async def run(directory, mode):
+    capture, scene, survey, source, paths, baseline = load_bundle(directory)
+    if mode == "inspect":
+        print(
+            f"Verified {len(paths)} simulated moves; source={capture.source}; "
+            f"matched survey={verified_scene(scene, survey)}"
+        )
+        return
+    eligible(capture, scene, survey)
+    async with StationClient(server=HARDWARE, media_server=HARDWARE) as station:
+        async with asyncio.timeout(5):
+            compiled = await compile_sequence(station, source)
+        if (
+            compiled.targets["arm"].configuration_identity
+            != capture.station_configuration
+        ):
+            raise ValueError("Physical controller configuration changed")
+
+        async def preflight():
+            arm = await feedback(station, capture)
+            if arm.mode != "holding":
+                raise ValueError(
+                    "Expected a stationary arm holding the rehearsed start"
+                )
+            near(arm, capture.joints, capture.tool_m, START_RAD)
+            await visual(station, capture, survey, baseline, initial=True)
+            return arm.revision
+
+        await preflight()
+        if mode == "preflight":
+            print("Physical preflight passed")
+            return
+        # A submitted episode is single-use, including interrupted/uncertain executions.
+        async with station.holding_lease("supervised rehearsed trajectory") as lease:
+            revision = await preflight()
+            with (directory / "execution-started.json").open("x") as marker:
+                json.dump(
+                    {"time": time.time(), "compilation": compiled.compilation_id},
+                    marker,
+                )
+            try:
+                for index, (step, path) in enumerate(
+                    zip(source.steps, paths, strict=True)
+                ):
+                    eligible(capture, scene, survey)
+                    program = await compile_sequence(
+                        station, ActionSequenceRequest(steps=[step])
+                    )
+                    if (
+                        program.targets["arm"].configuration_identity
+                        != capture.station_configuration
+                    ):
+                        raise ValueError("Configuration changed between steps")
+                    await visual(station, capture, survey, baseline)
+                    arm = await feedback(station, capture, revision)
+                    near(arm, path[0, 1:6], path[0, 6:], START_RAD)
+                    record = await watched_move(
+                        station,
+                        lease,
+                        program.compilation_id,
+                        capture,
+                        survey,
+                        baseline,
+                        path,
+                        revision,
+                    )
+                    (directory / f"hardware-step-{index + 1}.json").write_text(
+                        record.model_dump_json(indent=2)
+                    )
+            except BaseException as exc:
+                (directory / "hardware-interruption.json").write_text(
+                    json.dumps(
+                        {
+                            "time": time.time(),
+                            "step": index + 1,
+                            "cause": type(exc).__name__,
+                            "detail": str(exc),
+                        },
+                        indent=2,
+                    )
+                )
+                raise
+        print("Physical trajectory completed")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("mode", choices=["inspect", "preflight", "execute"])
+    parser.add_argument("episode", type=Path)
+    args = parser.parse_args()
+    try:
+        asyncio.run(run(args.episode, args.mode))
+    except (ValueError, RuntimeError, TimeoutError, FileExistsError) as exc:
+        raise SystemExit(f"{args.mode} stopped: {exc}") from None
+
+
+if __name__ == "__main__":
+    main()

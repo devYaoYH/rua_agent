@@ -5,3 +5,5 @@ __pycache__/
 .DS_Store
 /so101-*-calibration-*/
 .env
+/.venv/
+/.agents/

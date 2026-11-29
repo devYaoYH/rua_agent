@@ -1,3 +1,6 @@
 [submodule "vendor/rua"]
 	path = vendor/rua
 	url = https://github.com/Hebbian-Robotics/rua.git
+[submodule "vendor/robotics-antigravity-plugin"]
+	path = vendor/robotics-antigravity-plugin
+	url = https://github.com/google-deepmind/robotics-antigravity-plugin.git

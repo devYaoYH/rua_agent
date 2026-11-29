@@ -21,3 +21,17 @@ snapshot:
 	  "$(BIN)/hebbian-rua" --server http://127.0.0.1:8892 camera snapshot "sim_$$view" --out "runs/$$view.jpg" || \
 	  "$(BIN)/hebbian-rua" --server http://127.0.0.1:8892 camera snapshot "sim_$$view" --out "runs/$$view.jpg" || exit 1; \
 	done
+
+.PHONY: agent-setup agent-smoke agent-listen
+agent-setup: setup
+	git submodule update --init vendor/robotics-antigravity-plugin
+	uvx --from uv==0.13.10 uv sync --locked --python 3.13
+	.venv/bin/python -m application.setup_skills
+	.venv/bin/python -m simulation.launch prepare
+
+agent-smoke:
+	.venv/bin/python -m application.smoke
+	.venv/bin/python -m application.workflow --fixture --offline
+
+agent-listen:
+	.venv/bin/python -m application.workflow $(if $(CAMERA),--camera "$(CAMERA)") $(if $(SURVEY),--survey "$(SURVEY)")

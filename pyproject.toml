@@ -1,0 +1,17 @@
+[project]
+name = "rua-agent"
+version = "0.1.0"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+    "google-genai>=2",
+    "hebbian-rua==0.1.11",
+    "mujoco==4.0.1",
+    "numpy>=2",
+    "opencv-python-headless>=4.10,<5",
+    "pillow>=12",
+    "pydantic>=2.11",
+    "python-dotenv>=1",
+]
+
+[tool.uv]
+package = false

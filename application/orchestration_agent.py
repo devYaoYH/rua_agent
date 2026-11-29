@@ -147,10 +147,22 @@ robotics_trace_report after completing substantial work. Do not invent artifact 
 
 
 PANEL_TOOLS = {
-    "adb_devices", "adb_camera_photo", "robotics_capture", "robotics_calibration",
-    "robotics_control_camera", "robotics_joint_state", "robotics_status", "robotics_capabilities",
-    "robotics_skill", "robotics_reconstruct", "robotics_build_environment", "robotics_simulate",
-    "robotics_artifact", "robotics_inspect", "robotics_plan_pickup", "robotics_trace_note",
+    "adb_devices",
+    "adb_camera_photo",
+    "robotics_capture",
+    "robotics_calibration",
+    "robotics_control_camera",
+    "robotics_joint_state",
+    "robotics_status",
+    "robotics_capabilities",
+    "robotics_skill",
+    "robotics_reconstruct",
+    "robotics_build_environment",
+    "robotics_simulate",
+    "robotics_artifact",
+    "robotics_inspect",
+    "robotics_plan_pickup",
+    "robotics_trace_note",
     "robotics_trace_report",
 }
 
@@ -237,7 +249,8 @@ async def turn(app, message, *, planning_only=False):
                 environment_id=result.environment_id,
                 harness_version=HARNESS_VERSION,
                 target=target,
-                tools_sha256=tools_sha256, model=MODEL,
+                tools_sha256=tools_sha256,
+                model=MODEL,
             )
             app.persist()
             if result.status == "completed":

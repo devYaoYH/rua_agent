@@ -48,8 +48,10 @@ MOTION_TOOLS = {
     "robotics_execute",
 }
 
+
 def media_url(episode, name):
     return f"/media/{episode}/{name}"
+
 
 class Application:
     def __init__(self, session, target="simulation", survey=None):

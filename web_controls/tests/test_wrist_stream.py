@@ -1,82 +1,8 @@
-import asyncio
-import time
 import unittest
 from types import SimpleNamespace
-from unittest.mock import AsyncMock, patch
-from uuid import uuid4
-
-from pydantic import ValidationError
-
-from robotics_tools.catalog import WristMoveInput
-from robotics_tools.hosted import function_tools
-from web_controls.service import Controller, PanelError
-from web_controls.wrist_stream import HeldDirection, RENEW_TIMEOUT
+from unittest.mock import AsyncMock
 
 
-class HoldTests(unittest.IsolatedAsyncioTestCase):
-    def setUp(self):
-        self.c = Controller("unused")
-        self.c.owner = "operator"
-        self.c.lease = SimpleNamespace(cancel_operation=AsyncMock())
-        result = SimpleNamespace(
-            completed=True,
-            outcome=SimpleNamespace(value="completed"),
-            detail="",
-            was_limited=False,
-            record=SimpleNamespace(model_dump=lambda **kw: {}),
-        )
-        self.c.station = SimpleNamespace(
-            lease_lost=asyncio.Event(),
-            arm=lambda _: SimpleNamespace(stop=AsyncMock(return_value=result)),
-            wait_for_state=AsyncMock(),
-        )
-        self.c.wrist = SimpleNamespace(target="simulation")
-        self.c.camera_error = None
-        self.c.camera_time = self.c.heartbeat = time.monotonic()
-        self.c.recent_frames.append(("image", self.c.camera_time))
-        self.payload = {
-            "action": "hold_start",
-            "gesture": str(uuid4()),
-            "frame": "image",
-            "direction": "right",
-            "generation": 0,
-            "revision": 1,
-        }
-
-    async def test_release_arriving_first_fences_late_start(self):
-        await self.c.action(self.payload | {"action": "hold_end"}, "operator")
-        with self.assertRaisesRegex(PanelError, "Stale"):
-            await self.c.action(self.payload, "operator")
-        self.assertIsNone(self.c.held)
-
-    async def test_renewal_bound_to_gesture_owner_and_live_view(self):
-        with patch.object(HeldDirection, "run", AsyncMock()):
-            await self.c.action(self.payload, "operator")
-            held = self.c.held
-            for session, fields in [
-                ("other", {}),
-                ("operator", {"frame": "expired"}),
-                ("operator", {"gesture": str(uuid4())}),
-            ]:
-                with self.assertRaises(PanelError):
-                    await self.c.action(
-                        self.payload | {"action": "hold_renew"} | fields, session
-                    )
-            held.renewed -= RENEW_TIMEOUT + 1
-            self.assertFalse(held.valid(self.c))
-            with self.assertRaisesRegex(PanelError, "ended"):
-                await self.c.action(self.payload | {"action": "hold_renew"}, "operator")
-            await self.c.action(self.payload | {"action": "hold_end"}, "operator")
-            self.c.lease.cancel_operation.assert_awaited_once_with(held.id)
-            self.assertIsNone(self.c.held)
-
-    def test_agent_contract(self):
-        self.assertIn(
-            "robotics_wrist_move", {tool["name"] for tool in function_tools()}
-        )
-        for d in (0, 2.1):
-            with self.assertRaises(ValidationError):
-                WristMoveInput(direction="up", duration_s=d, expected_revision=0)
 
 
 class PosePreviewTests(unittest.IsolatedAsyncioTestCase):

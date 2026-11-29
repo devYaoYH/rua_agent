@@ -17,9 +17,22 @@ def artifact_path(app, url):
         raise ValueError("Artifact does not belong to this session")
     folder = episode_path(episode)
     path = folder / name
-    if path.resolve().parent != folder or not path.is_file() or path.suffix not in {
-        ".jpg", ".jpeg", ".png", ".webp", ".mp4", ".gif", ".json", ".txt", ".mjb",
-    }:
+    if (
+        path.resolve().parent != folder
+        or not path.is_file()
+        or path.suffix
+        not in {
+            ".jpg",
+            ".jpeg",
+            ".png",
+            ".webp",
+            ".mp4",
+            ".gif",
+            ".json",
+            ".txt",
+            ".mjb",
+        }
+    ):
         raise ValueError("Unknown artifact")
     return path
 
@@ -43,7 +56,9 @@ def serve_artifact(handler, app):
             handler.send_error(416)
             return
     handler.send_response(206 if requested else 200)
-    handler.send_header("Content-Type", mimetypes.guess_type(path.name)[0] or "application/octet-stream")
+    handler.send_header(
+        "Content-Type", mimetypes.guess_type(path.name)[0] or "application/octet-stream"
+    )
     handler.send_header("Content-Length", str(end - start + 1))
     handler.send_header("Accept-Ranges", "bytes")
     handler.send_header("Cache-Control", "no-cache")

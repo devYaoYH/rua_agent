@@ -96,6 +96,15 @@ EPISODE="/absolute/path/to/runs/agent-episode"
 
 Preflight expects an enabled, stationary arm holding the rehearsed start pose. Verify physical clearance and support before enabling. The planning listener handles scene reconstruction and simulation. Hardware execution uses the separate local harness. [Hardware station setup](hardware/README.md) · [Detailed application guide](application/README.md)
 
+## Browser control panel and waypoint pad
+
+Run `uv run --locked python -m web_controls` and open
+[the local panel](http://127.0.0.1:8796/). It keeps the wrist camera visible beside
+an X/Y/Z draft pad, measured waypoint capture, top/side route views and JSON
+import/export. RUA checks endpoint IK and compiles a continuous route without
+executing it. Separate manual joint/gripper controls require explicit enabling.
+See [web-controls setup and another-laptop handoff](web_controls/README.md).
+
 ## Episode outputs
 
 | File | Content |
@@ -133,6 +142,7 @@ Physical jaw endpoints can extend beyond nominal MJCF travel. The agent rollout 
 | `control/` | RUA sequence compilation |
 | `simulation/` | Calibrated model preparation, station launcher, dynamics and renders |
 | `hardware/` | Physical station instructions, monitored execution and visual drift checks |
+| `web_controls/` | Local browser controls, wrist feed and read-only waypoint planning |
 | `tests/` | Regression checks for submission and drift guards |
 | `vendor/rua/` | Pinned RUA SDK, station profiles and reference MuJoCo fixture |
 | `vendor/robotics-antigravity-plugin/` | Pinned Google DeepMind robotics skills |
